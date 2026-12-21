@@ -305,3 +305,79 @@ export function buildBillJournalEntry(params: {
   workspaceId: string;
   entryNumber: string;
   bill: Bill;
+  accountsPayableId: string;
+  defaultExpenseId: string;
+  vendorName: string;
+  taxExpenseAccountId?: string;
+  existingId?: string;
+  existingCreatedAt?: string;
+}): JournalEntry {
+  const now = new Date().toISOString();
+  const bill = params.bill;
+  const lines: JournalLine[] = [];
+
+  const expDebits = new Map<string, number>();
+  for (const item of bill.items) {
+    const acctId = item.accountId || params.defaultExpenseId;
+    if (item.amountCents > 0) {
+      expDebits.set(acctId, (expDebits.get(acctId) || 0) + item.amountCents);
+    }
+  }
+
+  for (const [acctId, debit] of expDebits.entries()) {
+    lines.push({
+      accountId: acctId,
+      description: `Bill ${bill.billNumber} — ${params.vendorName}`,
+      debitCents: debit,
+      creditCents: 0,
+    });
+  }
+
+  if (bill.taxCents > 0) {
+    lines.push({
+      accountId: params.taxExpenseAccountId || params.defaultExpenseId,
+      description: `Tax on bill ${bill.billNumber}`,
+      debitCents: bill.taxCents,
+      creditCents: 0,
+    });
+  }
+
+  lines.push({
+    accountId: params.accountsPayableId,
+    description: `Accounts Payable — ${bill.billNumber} (${params.vendorName})`,
+    debitCents: 0,
+    creditCents: bill.totalCents,
+  });
+
+  return {
+    id: params.existingId || generateId('je'),
+    workspaceId: params.workspaceId,
+    entryNumber: params.entryNumber,
+    date: bill.issueDate,
+    reference: bill.billNumber,
+    description: `Bill ${bill.billNumber} recorded from ${params.vendorName}`,
+    sourceType: 'bill',
+    sourceId: bill.id,
+    status: 'posted',
+    lines,
+    createdAt: params.existingCreatedAt || now,
+    updatedAt: now,
+  };
+}
+
+/** Resolve effective invoice status including overdue check */
+export function resolveInvoiceStatus(invoice: Invoice, todayIso = new Date().toISOString().slice(0, 10)): Invoice['status'] {
+  if (invoice.status === 'cancelled' || invoice.status === 'draft') return invoice.status;
+  if (invoice.paidCents >= invoice.totalCents && invoice.totalCents > 0) return 'paid';
+  if (invoice.dueDate < todayIso && invoice.balanceDueCents > 0) return 'overdue';
+  return 'sent';
+}
+
+/** Resolve effective bill status including partial & overdue checks */
+export function resolveBillStatus(bill: Bill, todayIso = new Date().toISOString().slice(0, 10)): Bill['status'] {
+  if (bill.status === 'cancelled' || bill.status === 'draft') return bill.status;
+  if (bill.paidCents >= bill.totalCents && bill.totalCents > 0) return 'paid';
+  if (bill.dueDate < todayIso && bill.balanceDueCents > 0) return 'overdue';
+  if (bill.paidCents > 0) return 'partial';
+  return 'pending';
+}
