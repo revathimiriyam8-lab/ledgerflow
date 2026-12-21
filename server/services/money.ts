@@ -55,3 +55,59 @@ export function parseMoneyToCents(input: string | number): number {
   if (!Number.isSafeInteger(num)) {
     throw new Error('Monetary amount exceeds safe precision range');
   }
+  return num;
+}
+
+/** Format integer cents into canonical fixed 2-decimal string (e.g. 123450 -> "1234.50"). */
+export function centsToDecimalString(cents: number): string {
+  const safe = Math.round(cents);
+  const negative = safe < 0;
+  const abs = BigInt(Math.abs(safe));
+  const whole = abs / CENTS_SCALE;
+  const frac = (abs % CENTS_SCALE).toString().padStart(2, '0');
+  return `${negative ? '-' : ''}${whole}.${frac}`;
+}
+
+/** Multiply a quantity decimal string (up to 4 decimals) by unit rate in cents. */
+export function multiplyQuantityByRateCents(quantity: string | number, rateCents: number): number {
+  const qtyScaled = parseScaledBigInt(quantity, 4);
+  const product = qtyScaled * BigInt(Math.round(rateCents));
+  const rounded = divRoundHalfUp(product, RATE_SCALE);
+  return Number(rounded);
+}
+
+/** Calculate percentage of integer cents using exact BigInt arithmetic (e.g. 8.25%). */
+export function percentOfCents(amountCents: number, percent: string | number): number {
+  const pctScaled = parseScaledBigInt(percent, 4); // e.g. 8.25 -> 82500n
+  const numerator = BigInt(Math.round(amountCents)) * pctScaled;
+  // Percent divides by 100, and pctScaled is scaled by 10000 => denominator 1000000n
+  const rounded = divRoundHalfUp(numerator, 1000000n);
+  return Number(rounded);
+}
+
+/** Sum integer cents cleanly with BigInt accumulator. */
+export function sumCents(values: number[]): number {
+  let total = 0n;
+  for (const val of values) {
+    total += BigInt(Math.round(val));
+  }
+  return Number(total);
+}
+
+/** Calculate normalized document totals for invoices (supports percent or fixed discount + tax). */
+export function calculateInvoiceTotals(params: {
+  items: Array<{ quantity: string | number; rateCents: number }>;
+  discountType: 'percent' | 'fixed';
+  discountValue: string | number;
+  taxRatePercent: string | number;
+  paidCents?: number;
+}): {
+  lineAmountsCents: number[];
+  subtotalCents: number;
+  discountCents: number;
+  taxableCents: number;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  balanceDueCents: number;
+} {
