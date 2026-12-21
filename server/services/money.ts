@@ -111,3 +111,59 @@ export function calculateInvoiceTotals(params: {
   paidCents: number;
   balanceDueCents: number;
 } {
+  const lineAmountsCents = params.items.map((item) => {
+    const qtyScaled = parseScaledBigInt(item.quantity, 4);
+    if (qtyScaled < 0n) throw new Error('Line item quantity cannot be negative');
+    if (item.rateCents < 0) throw new Error('Line item rate cannot be negative');
+    return multiplyQuantityByRateCents(item.quantity, item.rateCents);
+  });
+
+  const subtotalCents = sumCents(lineAmountsCents);
+
+  let discountCents = 0;
+  if (params.discountType === 'percent') {
+    const pct = Number(String(params.discountValue || '0').trim());
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+      throw new Error('Discount percentage must be between 0 and 100');
+    }
+    discountCents = percentOfCents(subtotalCents, params.discountValue || '0');
+  } else {
+    discountCents = parseMoneyToCents(params.discountValue || '0');
+    if (discountCents < 0) throw new Error('Discount amount cannot be negative');
+  }
+  if (discountCents > subtotalCents) {
+    discountCents = subtotalCents;
+  }
+
+  const taxableCents = subtotalCents - discountCents;
+
+  const taxPct = Number(String(params.taxRatePercent || '0').trim());
+  if (!Number.isFinite(taxPct) || taxPct < 0 || taxPct > 100) {
+    throw new Error('Tax rate must be between 0 and 100');
+  }
+  const taxCents = percentOfCents(taxableCents, params.taxRatePercent || '0');
+  const totalCents = taxableCents + taxCents;
+  const paidCents = Math.max(0, Math.round(params.paidCents || 0));
+  const balanceDueCents = Math.max(0, totalCents - paidCents);
+
+  return {
+    lineAmountsCents,
+    subtotalCents,
+    discountCents,
+    taxableCents,
+    taxCents,
+    totalCents,
+    paidCents,
+    balanceDueCents,
+  };
+}
+
+/** Format cents as currency string (e.g. "$1,234.50"). */
+export function formatCurrency(cents: number, symbol = '$'): string {
+  const negative = cents < 0;
+  const abs = Math.abs(Math.round(cents));
+  const dollars = Math.floor(abs / 100);
+  const rem = String(abs % 100).padStart(2, '0');
+  const withCommas = dollars.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${negative ? '-' : ''}${symbol}${withCommas}.${rem}`;
+}
