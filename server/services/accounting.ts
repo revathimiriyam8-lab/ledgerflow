@@ -228,3 +228,80 @@ export function buildInvoiceJournalEntry(params: {
     {
       accountId: params.accountsReceivableId,
       description: `Invoice ${inv.invoiceNumber} — ${params.customerName}`,
+      debitCents: inv.totalCents,
+      creditCents: 0,
+    },
+  ];
+
+  // Proportionally distribute discount across revenue line items so Dr AR === Cr Rev + Cr Tax exactly
+  const subtotal = inv.subtotalCents;
+  let remainingDiscount = inv.discountCents;
+  const revCredits = new Map<string, number>();
+
+  inv.items.forEach((item, idx) => {
+    const revAccountId = item.accountId || params.defaultRevenueId;
+    let netLine = item.amountCents;
+    if (inv.discountCents > 0 && subtotal > 0) {
+      if (idx === inv.items.length - 1) {
+        netLine = item.amountCents - remainingDiscount;
+      } else {
+        const share = Math.round((item.amountCents * inv.discountCents) / subtotal);
+        remainingDiscount -= share;
+        netLine = item.amountCents - share;
+      }
+    }
+    if (netLine > 0) {
+      revCredits.set(revAccountId, (revCredits.get(revAccountId) || 0) + netLine);
+    }
+  });
+
+  // Safety adjustment if rounding shifted by 1 cent
+  const sumRev = sumCents(Array.from(revCredits.values()));
+  const expectedRev = inv.totalCents - inv.taxCents;
+  if (sumRev !== expectedRev && revCredits.size > 0) {
+    const firstKey = revCredits.keys().next().value as string;
+    revCredits.set(firstKey, (revCredits.get(firstKey) || 0) + (expectedRev - sumRev));
+  }
+
+  for (const [acctId, credit] of revCredits.entries()) {
+    if (credit > 0) {
+      lines.push({
+        accountId: acctId,
+        description: `Revenue — ${inv.invoiceNumber}`,
+        debitCents: 0,
+        creditCents: credit,
+      });
+    }
+  }
+
+  if (inv.taxCents > 0) {
+    const taxAcct = params.salesTaxPayableId || params.defaultRevenueId;
+    lines.push({
+      accountId: taxAcct,
+      description: `Sales tax — ${inv.invoiceNumber}`,
+      debitCents: 0,
+      creditCents: inv.taxCents,
+    });
+  }
+
+  return {
+    id: params.existingId || generateId('je'),
+    workspaceId: params.workspaceId,
+    entryNumber: params.entryNumber,
+    date: inv.issueDate,
+    reference: inv.invoiceNumber,
+    description: `Invoice ${inv.invoiceNumber} issued to ${params.customerName}`,
+    sourceType: 'invoice',
+    sourceId: inv.id,
+    status: 'posted',
+    lines,
+    createdAt: params.existingCreatedAt || now,
+    updatedAt: now,
+  };
+}
+
+/** Construct a balanced journal entry for a vendor bill: Dr Expense (+ Dr Tax/Input), Cr Accounts Payable */
+export function buildBillJournalEntry(params: {
+  workspaceId: string;
+  entryNumber: string;
+  bill: Bill;
