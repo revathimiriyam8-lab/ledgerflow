@@ -22,3 +22,27 @@ async function bootstrap() {
 
   const isProd = process.env.NODE_ENV === 'production';
   const distPath = path.resolve(process.cwd(), 'dist');
+
+  if (!isProd) {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else if (fs.existsSync(distPath)) {
+    app.use(express.static(distPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`LedgerFlow listening on http://localhost:${port}`);
+  });
+}
+
+bootstrap().catch((err) => {
+  console.error('Failed to start LedgerFlow server:', err);
+  process.exit(1);
+});
