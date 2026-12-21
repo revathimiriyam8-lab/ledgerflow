@@ -139,3 +139,74 @@ export interface Bill {
 
 export interface CustomerEnriched {
   id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  billingAddress: string;
+  taxId: string;
+  notes: string;
+  invoiceCount: number;
+  totalBilledCents: number;
+  outstandingCents: number;
+  invoices: Invoice[];
+  transactions: TransactionRecord[];
+}
+
+export interface VendorEnriched {
+  id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  address: string;
+  paymentTerms: string;
+  taxId: string;
+  notes: string;
+  billCount: number;
+  totalBilledCents: number;
+  outstandingCents: number;
+}
+
+export interface BudgetComparison {
+  id: string;
+  name: string;
+  accountId: string;
+  accountName: string;
+  accountCode: string;
+  category: string;
+  periodType: 'monthly' | 'quarterly' | 'yearly';
+  periodKey: string;
+  fromDate: string;
+  toDate: string;
+  plannedCents: number;
+  actualCents: number;
+  remainingCents: number;
+  utilizationPercent: number;
+  alertThresholdPercent: number;
+  alertState: 'on_track' | 'approaching' | 'exceeded';
+  notes: string;
+}
+
+export interface BusinessSettings {
+  workspaceId: string;
+  businessName: string;
+  legalName: string;
+  email: string;
+  phone: string;
+  address: string;
+  taxId: string;
+  currency: 'USD' | 'EUR' | 'GBP' | 'CAD' | 'AUD' | 'INR';
+  currencySymbol: string;
+  dateFormat: 'YYYY-MM-DD' | 'MM/DD/YYYY' | 'DD/MM/YYYY';
+  fiscalYearStartMonth: number;
+  defaultTaxRatePercent: string;
+  defaultTaxLabel: string;
+  invoicePrefix: string;
+  nextInvoiceSequence: number;
+  billPrefix: string;
+  nextBillSequence: number;
+  invoicePaymentTerms: string;
+  invoiceFooterNote: string;
+  updatedAt: string;
+}
