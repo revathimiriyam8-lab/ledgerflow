@@ -130,3 +130,69 @@ export interface Vendor {
   workspaceId: string;
   name: string;
   company: string;
+  email: string;
+  phone: string;
+  address: string;
+  paymentTerms: string;
+  taxId: string;
+  notes: string;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentLineItem {
+  id: string;
+  description: string;
+  quantity: string; // decimal string e.g. "2.5"
+  rateCents: number;
+  amountCents: number;
+  accountId: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  date: string;
+  amountCents: number;
+  paymentAccountId: string;
+  method: 'Bank Transfer' | 'Credit Card' | 'Cash' | 'Check' | 'ACH' | 'Other';
+  reference: string;
+  notes: string;
+  journalEntryId?: string;
+  createdAt: string;
+}
+
+export interface Invoice {
+  id: string;
+  workspaceId: string;
+  invoiceNumber: string;
+  customerId: string;
+  issueDate: string;
+  dueDate: string;
+  status: InvoiceStatus;
+  items: DocumentLineItem[];
+  discountType: 'percent' | 'fixed';
+  discountValue: string; // percent string (e.g. "5") or fixed dollar string (e.g. "100.00")
+  taxRatePercent: string; // e.g. "8.25"
+  subtotalCents: number;
+  discountCents: number;
+  taxableCents: number;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  balanceDueCents: number;
+  notes: string;
+  terms: string;
+  payments: PaymentRecord[];
+  journalEntryId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Bill {
+  id: string;
+  workspaceId: string;
+  billNumber: string;
+  vendorId: string;
+  issueDate: string;
+  dueDate: string;
