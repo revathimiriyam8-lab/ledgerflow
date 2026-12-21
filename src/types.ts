@@ -210,3 +210,73 @@ export interface BusinessSettings {
   invoiceFooterNote: string;
   updatedAt: string;
 }
+
+export interface DashboardSummary {
+  totalIncomeCents: number;
+  totalExpensesCents: number;
+  netProfitCents: number;
+  profitMarginPercent: number;
+  cashBalanceCents: number;
+  outstandingInvoicesCents: number;
+  outstandingInvoiceCount: number;
+  overdueInvoiceCount: number;
+  pendingBillsCents: number;
+  pendingBillCount: number;
+  overdueBillCount: number;
+  cashFlowOverview: {
+    inflowCents: number;
+    outflowCents: number;
+    netOperatingCents: number;
+    closingCashCents: number;
+  };
+  monthlySeries: Array<{
+    month: string;
+    label: string;
+    revenueCents: number;
+    expenseCents: number;
+    cashInCents: number;
+    cashOutCents: number;
+    netProfitCents: number;
+    netCashFlowCents: number;
+  }>;
+  recentTransactions: TransactionRecord[];
+  budgetAlerts: BudgetComparison[];
+  booksBalanced: boolean;
+}
+
+export interface ReportsBundle {
+  disclaimer: string;
+  profitAndLoss: {
+    fromDate: string | null;
+    toDate: string | null;
+    revenueLines: Array<{ accountId: string; code: string; name: string; amountCents: number }>;
+    expenseLines: Array<{ accountId: string; code: string; name: string; amountCents: number }>;
+    totalRevenueCents: number;
+    totalExpensesCents: number;
+    netProfitCents: number;
+    profitMarginPercent: number;
+  };
+  balanceSheet: {
+    asOfDate: string | null;
+    assets: Array<{ accountId: string; code: string; name: string; subtype: string; amountCents: number }>;
+    liabilities: Array<{ accountId: string; code: string; name: string; subtype: string; amountCents: number }>;
+    equity: Array<{ accountId: string; code: string; name: string; subtype: string; amountCents: number }>;
+    totalAssetsCents: number;
+    totalLiabilitiesCents: number;
+    totalEquityCents: number;
+    totalLiabilitiesAndEquityCents: number;
+    isBalanced: boolean;
+    differenceCents: number;
+  };
+  cashFlow: {
+    fromDate: string | null;
+    toDate: string | null;
+    openingCashCents: number;
+    operatingInCents: number;
+    operatingOutCents: number;
+    netOperatingCents: number;
+    investingInCents: number;
+    investingOutCents: number;
+    netInvestingCents: number;
+    financingInCents: number;
+    financingOutCents: number;
