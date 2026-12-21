@@ -75,3 +75,80 @@ export function validateJournalLines(
     return {
       valid: false,
       error: `Unbalanced journal entry: debits ($${centsToDecimalString(totalDebitCents)}) do not equal credits ($${centsToDecimalString(totalCreditCents)}). Out of balance by $${centsToDecimalString(diff)}.`,
+    };
+  }
+
+  return { valid: true, totalDebitCents, totalCreditCents };
+}
+
+/** Calculate balance in cents for an account given total debits and credits */
+export function computeAccountBalanceCents(
+  category: AccountCategory,
+  debitTotalCents: number,
+  creditTotalCents: number
+): number {
+  return isDebitNormalCategory(category)
+    ? debitTotalCents - creditTotalCents
+    : creditTotalCents - debitTotalCents;
+}
+
+/** Compute live balances for all accounts from posted journal entries */
+export function computeAccountsWithBalances(
+  accounts: Account[],
+  entries: JournalEntry[],
+  options?: { asOfDate?: string }
+): AccountWithBalance[] {
+  const debitMap = new Map<string, number>();
+  const creditMap = new Map<string, number>();
+
+  for (const entry of entries) {
+    if (entry.status !== 'posted') continue;
+    if (options?.asOfDate && entry.date > options.asOfDate) continue;
+    for (const line of entry.lines) {
+      debitMap.set(line.accountId, (debitMap.get(line.accountId) || 0) + line.debitCents);
+      creditMap.set(line.accountId, (creditMap.get(line.accountId) || 0) + line.creditCents);
+    }
+  }
+
+  return accounts
+    .slice()
+    .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
+    .map((account) => {
+      const debitTotalCents = debitMap.get(account.id) || 0;
+      const creditTotalCents = creditMap.get(account.id) || 0;
+      const balanceCents = computeAccountBalanceCents(account.category, debitTotalCents, creditTotalCents);
+      return {
+        ...account,
+        debitTotalCents,
+        creditTotalCents,
+        balanceCents,
+        balance: centsToDecimalString(balanceCents),
+      };
+    });
+}
+
+/** Helper to generate the next sequential journal entry number */
+export function nextJournalEntryNumber(entries: JournalEntry[], date: string): string {
+  const year = (date || new Date().toISOString().slice(0, 10)).slice(0, 4);
+  const prefix = `JE-${year}-`;
+  let maxSeq = 0;
+  for (const e of entries) {
+    if (e.entryNumber.startsWith(prefix)) {
+      const n = Number(e.entryNumber.slice(prefix.length));
+      if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
+    }
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(4, '0')}`;
+}
+
+/** Find a system account by code inside a workspace */
+export function findAccountByCode(accounts: Account[], code: string): Account | undefined {
+  return accounts.find((a) => a.code === code && !a.archived);
+}
+
+/** Construct a balanced journal entry for an income or expense transaction */
+export function buildTransactionJournalEntry(params: {
+  workspaceId: string;
+  entryNumber: string;
+  sourceId: string;
+  date: string;
