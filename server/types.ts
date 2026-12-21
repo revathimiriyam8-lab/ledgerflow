@@ -64,3 +64,69 @@ export interface JournalLine {
   creditCents: number;
 }
 
+export interface JournalEntry {
+  id: string;
+  workspaceId: string;
+  entryNumber: string;
+  date: string;
+  reference: string;
+  description: string;
+  sourceType: 'manual' | 'transaction' | 'invoice' | 'invoice_payment' | 'bill' | 'bill_payment';
+  sourceId?: string;
+  status: JournalEntryStatus;
+  lines: JournalLine[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttachmentRef {
+  id: string;
+  originalName: string;
+  storedName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+export interface TransactionRecord {
+  id: string;
+  workspaceId: string;
+  date: string;
+  type: TransactionType;
+  accountId: string; // Revenue or Expense account
+  paymentAccountId: string; // Cash/Bank/Credit account
+  category: string;
+  partyName: string;
+  customerId?: string;
+  vendorId?: string;
+  amountCents: number;
+  paymentMethod: 'Bank Transfer' | 'Credit Card' | 'Cash' | 'Check' | 'ACH' | 'Other';
+  reference: string;
+  status: TransactionStatus;
+  notes: string;
+  attachment?: AttachmentRef;
+  journalEntryId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Customer {
+  id: string;
+  workspaceId: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  billingAddress: string;
+  taxId: string;
+  notes: string;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Vendor {
+  id: string;
+  workspaceId: string;
+  name: string;
+  company: string;
