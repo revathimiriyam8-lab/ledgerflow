@@ -280,3 +280,73 @@ export interface ReportsBundle {
     netInvestingCents: number;
     financingInCents: number;
     financingOutCents: number;
+    netFinancingCents: number;
+    netChangeCents: number;
+    closingCashCents: number;
+    lines: Array<{ date: string; entryNumber: string; description: string; section: 'Operating' | 'Investing' | 'Financing'; amountCents: number }>;
+  };
+  trialBalance: {
+    asOfDate: string | null;
+    rows: Array<{ accountId: string; code: string; name: string; category: string; debitBalanceCents: number; creditBalanceCents: number }>;
+    totalDebitCents: number;
+    totalCreditCents: number;
+    isBalanced: boolean;
+    differenceCents: number;
+  };
+  generalLedger: {
+    fromDate: string | null;
+    toDate: string | null;
+    ledgers: Array<{
+      accountId: string;
+      code: string;
+      name: string;
+      category: string;
+      openingBalanceCents: number;
+      closingBalanceCents: number;
+      movements: Array<{
+        entryId: string;
+        entryNumber: string;
+        date: string;
+        reference: string;
+        description: string;
+        debitCents: number;
+        creditCents: number;
+        runningBalanceCents: number;
+      }>;
+    }>;
+  };
+  accountsReceivable: {
+    asOfDate: string;
+    totalReceivableCents: number;
+    buckets: { current: number; days1_30: number; days31_60: number; days61_90: number; days90Plus: number };
+    items: Array<{ id: string; invoiceNumber: string; customerName: string; issueDate: string; dueDate: string; totalCents: number; paidCents: number; balanceDueCents: number; daysPastDue: number; bucket: string }>;
+  };
+  accountsPayable: {
+    asOfDate: string;
+    totalPayableCents: number;
+    buckets: { current: number; days1_30: number; days31_60: number; days61_90: number; days90Plus: number };
+    items: Array<{ id: string; billNumber: string; vendorName: string; issueDate: string; dueDate: string; totalCents: number; paidCents: number; balanceDueCents: number; daysPastDue: number; bucket: string }>;
+  };
+  taxSummary: {
+    fromDate: string | null;
+    toDate: string | null;
+    invoiceCount: number;
+    billCount: number;
+    taxableSalesCents: number;
+    taxCollectedCents: number;
+    taxablePurchasesCents: number;
+    taxPaidOnBillsCents: number;
+    netTaxLiabilityCents: number;
+  };
+}
+
+export type AppSection =
+  | 'dashboard'
+  | 'accounts'
+  | 'transactions'
+  | 'invoices'
+  | 'bills'
+  | 'customers'
+  | 'budgets'
+  | 'reports'
+  | 'settings';
