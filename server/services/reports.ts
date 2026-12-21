@@ -72,3 +72,77 @@ export function buildProfitAndLoss(params: {
   const netProfitCents = totalRevenueCents - totalExpensesCents;
   const profitMarginPercent = totalRevenueCents > 0 ? Number(((netProfitCents / totalRevenueCents) * 100).toFixed(2)) : 0;
 
+  return {
+    fromDate: params.fromDate || null,
+    toDate: params.toDate || null,
+    revenueLines,
+    expenseLines,
+    totalRevenueCents,
+    totalExpensesCents,
+    netProfitCents,
+    profitMarginPercent,
+  };
+}
+
+export function buildBalanceSheet(params: {
+  accounts: Account[];
+  entries: JournalEntry[];
+  asOfDate?: string;
+}) {
+  const balances = computeAccountsWithBalances(params.accounts, params.entries, { asOfDate: params.asOfDate });
+  const assets = balances
+    .filter((a) => a.category === 'Assets' && a.balanceCents !== 0)
+    .map((a) => ({ accountId: a.id, code: a.code, name: a.name, subtype: a.subtype, amountCents: a.balanceCents }));
+  const liabilities = balances
+    .filter((a) => a.category === 'Liabilities' && a.balanceCents !== 0)
+    .map((a) => ({ accountId: a.id, code: a.code, name: a.name, subtype: a.subtype, amountCents: a.balanceCents }));
+  const equityBase = balances
+    .filter((a) => a.category === 'Equity' && a.balanceCents !== 0)
+    .map((a) => ({ accountId: a.id, code: a.code, name: a.name, subtype: a.subtype, amountCents: a.balanceCents }));
+
+  const pnl = buildProfitAndLoss({
+    accounts: params.accounts,
+    entries: params.entries,
+    toDate: params.asOfDate,
+  });
+
+  const equity = [
+    ...equityBase,
+    {
+      accountId: 'net_income_current',
+      code: '3900',
+      name: 'Current Period Net Income (Loss)',
+      subtype: 'Retained Earnings',
+      amountCents: pnl.netProfitCents,
+    },
+  ];
+
+  const totalAssetsCents = sumCents(assets.map((a) => a.amountCents));
+  const totalLiabilitiesCents = sumCents(liabilities.map((a) => a.amountCents));
+  const totalEquityCents = sumCents(equity.map((a) => a.amountCents));
+  const totalLiabilitiesAndEquityCents = totalLiabilitiesCents + totalEquityCents;
+  const differenceCents = totalAssetsCents - totalLiabilitiesAndEquityCents;
+
+  return {
+    asOfDate: params.asOfDate || null,
+    assets,
+    liabilities,
+    equity,
+    totalAssetsCents,
+    totalLiabilitiesCents,
+    totalEquityCents,
+    totalLiabilitiesAndEquityCents,
+    isBalanced: differenceCents === 0,
+    differenceCents,
+  };
+}
+
+export function buildTrialBalance(params: {
+  accounts: Account[];
+  entries: JournalEntry[];
+  asOfDate?: string;
+}) {
+  const balances = computeAccountsWithBalances(params.accounts, params.entries, { asOfDate: params.asOfDate });
+  const rows = balances
+    .filter((a) => a.debitTotalCents !== 0 || a.creditTotalCents !== 0)
+    .map((a) => {
