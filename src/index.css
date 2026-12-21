@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory-50: #fdfbf8;
+  --color-ivory-100: #faf7f2;
+  --color-ivory-200: #f2ece1;
+  --color-ivory-300: #e7dfd0;
+  --color-ivory-400: #d8ccb7;
+
+  --color-burgundy-50: #faf2f4;
+  --color-burgundy-100: #f3e0e5;
+  --color-burgundy-200: #e4bcc6;
+  --color-burgundy-600: #7f2234;
+  --color-burgundy-700: #6d1d2c;
+  --color-burgundy-800: #561622;
+  --color-burgundy-900: #3e1019;
+
+  --color-gold-50: #fbf7ec;
+  --color-gold-100: #f5ebd2;
+  --color-gold-300: #d7bc7a;
+  --color-gold-500: #b08d46;
+  --color-gold-600: #937233;
+  --color-gold-700: #755825;
+
+  --color-charcoal-50: #f5f4f2;
+  --color-charcoal-200: #dedad4;
+  --color-charcoal-400: #8f887f;
+  --color-charcoal-500: #6f675e;
+  --color-charcoal-600: #564f47;
+  --color-charcoal-700: #3b3630;
+  --color-charcoal-800: #292521;
+  --color-charcoal-900: #1f1d1b;
+  --color-charcoal-950: #151311;
+
+  --color-sage-50: #edf5f0;
+  --color-sage-700: #215a3e;
+
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
