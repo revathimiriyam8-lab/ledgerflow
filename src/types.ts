@@ -69,3 +69,73 @@ export interface TransactionRecord {
   vendorId?: string;
   amountCents: number;
   paymentMethod: 'Bank Transfer' | 'Credit Card' | 'Cash' | 'Check' | 'ACH' | 'Other';
+  reference: string;
+  status: TransactionStatus;
+  notes: string;
+  attachment?: AttachmentRef;
+  journalEntryId?: string;
+}
+
+export interface DocumentLineItem {
+  id: string;
+  description: string;
+  quantity: string;
+  rateCents: number;
+  amountCents: number;
+  accountId: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  date: string;
+  amountCents: number;
+  paymentAccountId: string;
+  method: 'Bank Transfer' | 'Credit Card' | 'Cash' | 'Check' | 'ACH' | 'Other';
+  reference: string;
+  notes: string;
+  journalEntryId?: string;
+}
+
+export interface Invoice {
+  id: string;
+  invoiceNumber: string;
+  customerId: string;
+  issueDate: string;
+  dueDate: string;
+  status: InvoiceStatus;
+  items: DocumentLineItem[];
+  discountType: 'percent' | 'fixed';
+  discountValue: string;
+  taxRatePercent: string;
+  subtotalCents: number;
+  discountCents: number;
+  taxableCents: number;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  balanceDueCents: number;
+  notes: string;
+  terms: string;
+  payments: PaymentRecord[];
+}
+
+export interface Bill {
+  id: string;
+  billNumber: string;
+  vendorId: string;
+  issueDate: string;
+  dueDate: string;
+  status: BillStatus;
+  items: DocumentLineItem[];
+  taxRatePercent: string;
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  balanceDueCents: number;
+  notes: string;
+  payments: PaymentRecord[];
+}
+
+export interface CustomerEnriched {
+  id: string;
