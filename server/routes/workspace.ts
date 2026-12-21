@@ -519,3 +519,133 @@ router.put('/transactions/:id', (req: AuthedRequest, res) => {
         workspaceId: ws,
         entryNumber:
           jeIdx !== -1 ? allEntries[jeIdx].entryNumber : nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), date),
+        sourceId: existing.id,
+        date,
+        type,
+        accountId,
+        paymentAccountId,
+        amountCents,
+        reference,
+        description: `${partyName} — ${category}`,
+        existingId: jeIdx !== -1 ? allEntries[jeIdx].id : undefined,
+        existingCreatedAt: jeIdx !== -1 ? allEntries[jeIdx].createdAt : undefined,
+      });
+      const check = validateJournalLines(rebuilt.lines, wsAccounts);
+      if (!check.valid) throw new Error(check.error);
+      if (jeIdx !== -1) {
+        allEntries[jeIdx] = rebuilt;
+      } else {
+        allEntries.push(rebuilt);
+      }
+      updated.journalEntryId = rebuilt.id;
+    }
+
+    store.saveJournalEntries(allEntries);
+    allTx[idx] = updated;
+    store.saveTransactions(allTx);
+    res.json({ transaction: updated });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.delete('/transactions/:id', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const allTx = store.getTransactions();
+  const target = allTx.find((t) => t.id === req.params.id && t.workspaceId === ws);
+  if (!target) {
+    res.status(404).json({ error: 'Transaction not found.' });
+    return;
+  }
+  store.saveTransactions(allTx.filter((t) => !(t.id === target.id && t.workspaceId === ws)));
+  if (target.journalEntryId) {
+    store.saveJournalEntries(store.getJournalEntries().filter((e) => !(e.id === target.journalEntryId && e.workspaceId === ws)));
+  }
+  res.json({ deleted: true });
+});
+
+router.get('/transactions/:id/attachment', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const tx = store.getTransactions().find((t) => t.id === req.params.id && t.workspaceId === ws);
+  if (!tx || !tx.attachment) {
+    res.status(404).json({ error: 'Attachment not found.' });
+    return;
+  }
+  const safePath = resolveSafeAttachmentPath(tx.attachment.storedName);
+  if (!safePath) {
+    res.status(404).json({ error: 'Attachment file missing.' });
+    return;
+  }
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.download(safePath, path.basename(tx.attachment.originalName));
+});
+
+// ---------- CUSTOMERS ----------
+router.get('/customers', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const customers = store.getCustomers().filter((c) => c.workspaceId === ws && !c.archived);
+  const invoices = store.getInvoices().filter((i) => i.workspaceId === ws);
+  const transactions = store.getTransactions().filter((t) => t.workspaceId === ws);
+
+  const enriched = customers.map((c) => {
+    const custInvoices = invoices.filter((i) => i.customerId === c.id);
+    const outstandingCents = sumCents(
+      custInvoices
+        .filter((i) => {
+          const s = resolveInvoiceStatus(i);
+          return s === 'sent' || s === 'overdue';
+        })
+        .map((i) => i.balanceDueCents)
+    );
+    const totalBilledCents = sumCents(
+      custInvoices.filter((i) => i.status !== 'draft' && i.status !== 'cancelled').map((i) => i.totalCents)
+    );
+    const custTransactions = transactions.filter((t) => t.customerId === c.id || t.partyName.toLowerCase() === c.company.toLowerCase());
+    return {
+      ...c,
+      invoiceCount: custInvoices.length,
+      totalBilledCents,
+      outstandingCents,
+      invoices: custInvoices.map((i) => ({ ...i, status: resolveInvoiceStatus(i) })),
+      transactions: custTransactions,
+    };
+  });
+  res.json({ customers: enriched });
+});
+
+router.post('/customers', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const name = String(req.body?.name || '').trim();
+    const company = String(req.body?.company || '').trim();
+    if (!name && !company) throw new Error('Customer name or company is required.');
+    const now = new Date().toISOString();
+    const customer: Customer = {
+      id: generateId('cust'),
+      workspaceId: ws,
+      name: name || company,
+      company: company || name,
+      email: String(req.body?.email || '').trim(),
+      phone: String(req.body?.phone || '').trim(),
+      billingAddress: String(req.body?.billingAddress || '').trim(),
+      taxId: String(req.body?.taxId || '').trim(),
+      notes: String(req.body?.notes || '').trim(),
+      archived: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.saveCustomers([...store.getCustomers(), customer]);
+    res.status(201).json({ customer });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.put('/customers/:id', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const all = store.getCustomers();
+  const idx = all.findIndex((c) => c.id === req.params.id && c.workspaceId === ws);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Customer not found.' });
+    return;
+  }
