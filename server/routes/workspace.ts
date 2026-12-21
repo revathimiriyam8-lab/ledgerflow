@@ -779,3 +779,133 @@ router.get('/invoices', (req: AuthedRequest, res) => {
   res.json({ invoices: list });
 });
 
+router.post('/invoices', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const settings = getWsSettings(ws);
+    const wsAccounts = getWsAccounts(ws);
+    const arAcct = findAccountByCode(wsAccounts, '1200');
+    const revAcct = findAccountByCode(wsAccounts, '4000');
+    const taxAcct = findAccountByCode(wsAccounts, '2100');
+    if (!arAcct || !revAcct) throw new Error('System accounts 1200 (AR) and 4000 (Revenue) are required.');
+
+    const customerId = String(req.body?.customerId || '');
+    const customer = store.getCustomers().find((c) => c.id === customerId && c.workspaceId === ws);
+    if (!customer) throw new Error('Select a valid customer.');
+
+    const issueDate = validDate(req.body?.issueDate);
+    const dueDate = validDate(req.body?.dueDate);
+    const status = (req.body?.status === 'sent' ? 'sent' : 'draft') as Invoice['status'];
+    const items = safeLineItems(req.body?.items, revAcct.id);
+    const discountType = req.body?.discountType === 'fixed' ? 'fixed' : 'percent';
+    const discountValue = String(req.body?.discountValue ?? '0').trim() || '0';
+    const taxRatePercent = String(req.body?.taxRatePercent ?? settings.defaultTaxRatePercent).trim() || '0';
+
+    const totals = calculateInvoiceTotals({ items, discountType, discountValue, taxRatePercent, paidCents: 0 });
+    items.forEach((it, idx) => {
+      it.amountCents = totals.lineAmountsCents[idx];
+    });
+
+    const invoiceNumber =
+      String(req.body?.invoiceNumber || '').trim() ||
+      `${settings.invoicePrefix}${String(settings.nextInvoiceSequence).padStart(4, '0')}`;
+
+    const now = new Date().toISOString();
+    const invoice: Invoice = {
+      id: generateId('inv'),
+      workspaceId: ws,
+      invoiceNumber,
+      customerId,
+      issueDate,
+      dueDate,
+      status,
+      items,
+      discountType,
+      discountValue,
+      taxRatePercent,
+      subtotalCents: totals.subtotalCents,
+      discountCents: totals.discountCents,
+      taxableCents: totals.taxableCents,
+      taxCents: totals.taxCents,
+      totalCents: totals.totalCents,
+      paidCents: 0,
+      balanceDueCents: totals.totalCents,
+      notes: String(req.body?.notes || '').trim(),
+      terms: String(req.body?.terms || settings.invoicePaymentTerms).trim(),
+      payments: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    if (status === 'sent') {
+      const allEntries = store.getJournalEntries();
+      const je = buildInvoiceJournalEntry({
+        workspaceId: ws,
+        entryNumber: nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), issueDate),
+        invoice,
+        accountsReceivableId: arAcct.id,
+        salesTaxPayableId: taxAcct?.id,
+        defaultRevenueId: revAcct.id,
+        customerName: customer.company || customer.name,
+      });
+      const check = validateJournalLines(je.lines, wsAccounts);
+      if (!check.valid) throw new Error(check.error);
+      store.saveJournalEntries([...allEntries, je]);
+      invoice.journalEntryId = je.id;
+    }
+
+    store.saveInvoices([...store.getInvoices(), invoice]);
+    if (!req.body?.invoiceNumber) {
+      saveWsSettings({ ...settings, nextInvoiceSequence: settings.nextInvoiceSequence + 1, updatedAt: now });
+    }
+    res.status(201).json({ invoice: { ...invoice, status: resolveInvoiceStatus(invoice) } });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.put('/invoices/:id', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const all = store.getInvoices();
+    const idx = all.findIndex((i) => i.id === req.params.id && i.workspaceId === ws);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Invoice not found.' });
+      return;
+    }
+    const existing = all[idx];
+    const wsAccounts = getWsAccounts(ws);
+    const arAcct = findAccountByCode(wsAccounts, '1200');
+    const revAcct = findAccountByCode(wsAccounts, '4000');
+    const taxAcct = findAccountByCode(wsAccounts, '2100');
+    if (!arAcct || !revAcct) throw new Error('System accounts 1200 and 4000 required.');
+
+    const customerId = String(req.body?.customerId || existing.customerId);
+    const customer = store.getCustomers().find((c) => c.id === customerId && c.workspaceId === ws);
+    if (!customer) throw new Error('Customer not found.');
+
+    const issueDate = req.body?.issueDate ? validDate(req.body.issueDate) : existing.issueDate;
+    const dueDate = req.body?.dueDate ? validDate(req.body.dueDate) : existing.dueDate;
+    const items = req.body?.items ? safeLineItems(req.body.items, revAcct.id) : existing.items;
+    const discountType = (req.body?.discountType || existing.discountType) === 'fixed' ? 'fixed' : 'percent';
+    const discountValue = String(req.body?.discountValue ?? existing.discountValue);
+    const taxRatePercent = String(req.body?.taxRatePercent ?? existing.taxRatePercent);
+    const paidCents = sumCents(existing.payments.map((p) => p.amountCents));
+    const totals = calculateInvoiceTotals({ items, discountType, discountValue, taxRatePercent, paidCents });
+    items.forEach((it, i) => {
+      it.amountCents = totals.lineAmountsCents[i];
+    });
+
+    const requestedStatus = (req.body?.status || existing.status) as Invoice['status'];
+    const updated: Invoice = {
+      ...existing,
+      customerId,
+      issueDate,
+      dueDate,
+      status: requestedStatus,
+      items,
+      discountType,
+      discountValue,
+      taxRatePercent,
+      subtotalCents: totals.subtotalCents,
+      discountCents: totals.discountCents,
