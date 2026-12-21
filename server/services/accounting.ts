@@ -152,3 +152,79 @@ export function buildTransactionJournalEntry(params: {
   entryNumber: string;
   sourceId: string;
   date: string;
+  type: 'income' | 'expense';
+  accountId: string;
+  paymentAccountId: string;
+  amountCents: number;
+  reference: string;
+  description: string;
+  existingId?: string;
+  existingCreatedAt?: string;
+}): JournalEntry {
+  const now = new Date().toISOString();
+  const lines: JournalLine[] =
+    params.type === 'income'
+      ? [
+          {
+            accountId: params.paymentAccountId,
+            description: params.description,
+            debitCents: params.amountCents,
+            creditCents: 0,
+          },
+          {
+            accountId: params.accountId,
+            description: params.description,
+            debitCents: 0,
+            creditCents: params.amountCents,
+          },
+        ]
+      : [
+          {
+            accountId: params.accountId,
+            description: params.description,
+            debitCents: params.amountCents,
+            creditCents: 0,
+          },
+          {
+            accountId: params.paymentAccountId,
+            description: params.description,
+            debitCents: 0,
+            creditCents: params.amountCents,
+          },
+        ];
+
+  return {
+    id: params.existingId || generateId('je'),
+    workspaceId: params.workspaceId,
+    entryNumber: params.entryNumber,
+    date: params.date,
+    reference: params.reference,
+    description: params.description,
+    sourceType: 'transaction',
+    sourceId: params.sourceId,
+    status: 'posted',
+    lines,
+    createdAt: params.existingCreatedAt || now,
+    updatedAt: now,
+  };
+}
+
+/** Construct a balanced journal entry for a sent/paid invoice: Dr AR, Cr Revenue (+ Cr Sales Tax Payable) */
+export function buildInvoiceJournalEntry(params: {
+  workspaceId: string;
+  entryNumber: string;
+  invoice: Invoice;
+  accountsReceivableId: string;
+  salesTaxPayableId?: string;
+  defaultRevenueId: string;
+  customerName: string;
+  existingId?: string;
+  existingCreatedAt?: string;
+}): JournalEntry {
+  const now = new Date().toISOString();
+  const inv = params.invoice;
+
+  const lines: JournalLine[] = [
+    {
+      accountId: params.accountsReceivableId,
+      description: `Invoice ${inv.invoiceNumber} — ${params.customerName}`,
