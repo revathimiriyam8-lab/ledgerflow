@@ -196,3 +196,69 @@ export interface Bill {
   vendorId: string;
   issueDate: string;
   dueDate: string;
+  status: BillStatus;
+  items: DocumentLineItem[];
+  taxRatePercent: string;
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  balanceDueCents: number;
+  notes: string;
+  payments: PaymentRecord[];
+  journalEntryId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Budget {
+  id: string;
+  workspaceId: string;
+  name: string;
+  accountId: string;
+  category: string;
+  periodType: 'monthly' | 'quarterly' | 'yearly';
+  periodKey: string; // e.g. "2026-12", "2026-Q4", "2026"
+  plannedCents: number;
+  alertThresholdPercent: number;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BusinessSettings {
+  workspaceId: string;
+  businessName: string;
+  legalName: string;
+  email: string;
+  phone: string;
+  address: string;
+  taxId: string;
+  currency: 'USD' | 'EUR' | 'GBP' | 'CAD' | 'AUD' | 'INR';
+  currencySymbol: string;
+  dateFormat: 'YYYY-MM-DD' | 'MM/DD/YYYY' | 'DD/MM/YYYY';
+  fiscalYearStartMonth: number;
+  defaultTaxRatePercent: string;
+  defaultTaxLabel: string;
+  invoicePrefix: string;
+  nextInvoiceSequence: number;
+  billPrefix: string;
+  nextBillSequence: number;
+  invoicePaymentTerms: string;
+  invoiceFooterNote: string;
+  updatedAt: string;
+}
+
+export interface WorkspaceSnapshot {
+  version: number;
+  exportedAt: string;
+  settings: BusinessSettings;
+  accounts: Account[];
+  journalEntries: JournalEntry[];
+  transactions: TransactionRecord[];
+  customers: Customer[];
+  vendors: Vendor[];
+  invoices: Invoice[];
+  bills: Bill[];
+  budgets: Budget[];
+}
