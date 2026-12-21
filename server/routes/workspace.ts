@@ -649,3 +649,133 @@ router.put('/customers/:id', (req: AuthedRequest, res) => {
     res.status(404).json({ error: 'Customer not found.' });
     return;
   }
+  const ex = all[idx];
+  all[idx] = {
+    ...ex,
+    name: String(req.body?.name ?? ex.name).trim(),
+    company: String(req.body?.company ?? ex.company).trim(),
+    email: String(req.body?.email ?? ex.email).trim(),
+    phone: String(req.body?.phone ?? ex.phone).trim(),
+    billingAddress: String(req.body?.billingAddress ?? ex.billingAddress).trim(),
+    taxId: String(req.body?.taxId ?? ex.taxId).trim(),
+    notes: String(req.body?.notes ?? ex.notes).trim(),
+    updatedAt: new Date().toISOString(),
+  };
+  store.saveCustomers(all);
+  res.json({ customer: all[idx] });
+});
+
+router.delete('/customers/:id', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const all = store.getCustomers();
+  const idx = all.findIndex((c) => c.id === req.params.id && c.workspaceId === ws);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Customer not found.' });
+    return;
+  }
+  all[idx] = { ...all[idx], archived: true, updatedAt: new Date().toISOString() };
+  store.saveCustomers(all);
+  res.json({ archived: true });
+});
+
+// ---------- VENDORS ----------
+router.get('/vendors', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const vendors = store.getVendors().filter((v) => v.workspaceId === ws && !v.archived);
+  const bills = store.getBills().filter((b) => b.workspaceId === ws);
+  const enriched = vendors.map((v) => {
+    const vendorBills = bills.filter((b) => b.vendorId === v.id);
+    const outstandingCents = sumCents(
+      vendorBills
+        .filter((b) => {
+          const s = resolveBillStatus(b);
+          return s === 'pending' || s === 'partial' || s === 'overdue';
+        })
+        .map((b) => b.balanceDueCents)
+    );
+    const totalBilledCents = sumCents(
+      vendorBills.filter((b) => b.status !== 'draft' && b.status !== 'cancelled').map((b) => b.totalCents)
+    );
+    return { ...v, billCount: vendorBills.length, totalBilledCents, outstandingCents };
+  });
+  res.json({ vendors: enriched });
+});
+
+router.post('/vendors', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const name = String(req.body?.name || '').trim();
+    const company = String(req.body?.company || '').trim();
+    if (!name && !company) throw new Error('Vendor name or company is required.');
+    const now = new Date().toISOString();
+    const vendor: Vendor = {
+      id: generateId('vend'),
+      workspaceId: ws,
+      name: name || company,
+      company: company || name,
+      email: String(req.body?.email || '').trim(),
+      phone: String(req.body?.phone || '').trim(),
+      address: String(req.body?.address || '').trim(),
+      paymentTerms: String(req.body?.paymentTerms || 'Net 30').trim(),
+      taxId: String(req.body?.taxId || '').trim(),
+      notes: String(req.body?.notes || '').trim(),
+      archived: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.saveVendors([...store.getVendors(), vendor]);
+    res.status(201).json({ vendor });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.put('/vendors/:id', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const all = store.getVendors();
+  const idx = all.findIndex((v) => v.id === req.params.id && v.workspaceId === ws);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Vendor not found.' });
+    return;
+  }
+  const ex = all[idx];
+  all[idx] = {
+    ...ex,
+    name: String(req.body?.name ?? ex.name).trim(),
+    company: String(req.body?.company ?? ex.company).trim(),
+    email: String(req.body?.email ?? ex.email).trim(),
+    phone: String(req.body?.phone ?? ex.phone).trim(),
+    address: String(req.body?.address ?? ex.address).trim(),
+    paymentTerms: String(req.body?.paymentTerms ?? ex.paymentTerms).trim(),
+    taxId: String(req.body?.taxId ?? ex.taxId).trim(),
+    notes: String(req.body?.notes ?? ex.notes).trim(),
+    updatedAt: new Date().toISOString(),
+  };
+  store.saveVendors(all);
+  res.json({ vendor: all[idx] });
+});
+
+router.delete('/vendors/:id', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const all = store.getVendors();
+  const idx = all.findIndex((v) => v.id === req.params.id && v.workspaceId === ws);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Vendor not found.' });
+    return;
+  }
+  all[idx] = { ...all[idx], archived: true, updatedAt: new Date().toISOString() };
+  store.saveVendors(all);
+  res.json({ archived: true });
+});
+
+// ---------- INVOICES ----------
+router.get('/invoices', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const list = store
+    .getInvoices()
+    .filter((i) => i.workspaceId === ws)
+    .map((i) => ({ ...i, status: resolveInvoiceStatus(i) }))
+    .sort((a, b) => b.issueDate.localeCompare(a.issueDate) || b.invoiceNumber.localeCompare(a.invoiceNumber));
+  res.json({ invoices: list });
+});
+
