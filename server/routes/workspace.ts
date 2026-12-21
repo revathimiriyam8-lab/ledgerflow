@@ -1169,3 +1169,133 @@ router.post('/bills/:id/payments', (req: AuthedRequest, res) => {
     const bill = all[idx];
     const wsAccounts = getWsAccounts(ws);
     const apAcct = findAccountByCode(wsAccounts, '2000');
+    if (!apAcct) throw new Error('Accounts Payable (2000) required.');
+
+    const date = validDate(req.body?.date);
+    const amountCents =
+      req.body?.amountCents !== undefined ? Math.round(Number(req.body.amountCents)) : parseMoneyToCents(req.body?.amount || '0');
+    if (amountCents <= 0) throw new Error('Payment amount must be greater than zero.');
+    if (amountCents > bill.balanceDueCents) {
+      throw new Error(`Payment exceeds bill balance due ($${centsToDecimalString(bill.balanceDueCents)}).`);
+    }
+
+    const paymentAccountId = String(req.body?.paymentAccountId || findAccountByCode(wsAccounts, '1010')?.id || '');
+    if (!wsAccounts.some((a) => a.id === paymentAccountId && !a.archived)) {
+      throw new Error('Select a valid payment account.');
+    }
+
+    const vendor = store.getVendors().find((v) => v.id === bill.vendorId && v.workspaceId === ws);
+    const vendorName = vendor?.company || vendor?.name || 'Vendor';
+
+    const payment: PaymentRecord = {
+      id: generateId('pmt'),
+      date,
+      amountCents,
+      paymentAccountId,
+      method: (req.body?.method || 'ACH') as PaymentRecord['method'],
+      reference: String(req.body?.reference || '').trim(),
+      notes: String(req.body?.notes || '').trim(),
+      createdAt: new Date().toISOString(),
+    };
+
+    const allEntries = store.getJournalEntries();
+    const je: JournalEntry = {
+      id: generateId('je'),
+      workspaceId: ws,
+      entryNumber: nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), date),
+      date,
+      reference: payment.reference || bill.billNumber,
+      description: `Bill payment — ${bill.billNumber} (${vendorName})`,
+      sourceType: 'bill_payment',
+      sourceId: bill.id,
+      status: 'posted',
+      lines: [
+        { accountId: apAcct.id, description: `AP settlement ${bill.billNumber}`, debitCents: amountCents, creditCents: 0 },
+        { accountId: paymentAccountId, description: `Disbursement ${bill.billNumber}`, debitCents: 0, creditCents: amountCents },
+      ],
+      createdAt: payment.createdAt,
+      updatedAt: payment.createdAt,
+    };
+
+    const check = validateJournalLines(je.lines, wsAccounts);
+    if (!check.valid) throw new Error(check.error);
+    payment.journalEntryId = je.id;
+
+    bill.payments = [...bill.payments, payment];
+    bill.paidCents = sumCents(bill.payments.map((p) => p.amountCents));
+    bill.balanceDueCents = Math.max(0, bill.totalCents - bill.paidCents);
+    bill.status = resolveBillStatus(bill);
+    bill.updatedAt = new Date().toISOString();
+
+    all[idx] = bill;
+    store.saveJournalEntries([...allEntries, je]);
+    store.saveBills(all);
+    res.json({ bill });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.delete('/bills/:id', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const all = store.getBills();
+  const bill = all.find((b) => b.id === req.params.id && b.workspaceId === ws);
+  if (!bill) {
+    res.status(404).json({ error: 'Bill not found.' });
+    return;
+  }
+  const linkedJeIds = new Set<string>([
+    ...(bill.journalEntryId ? [bill.journalEntryId] : []),
+    ...bill.payments.map((p) => p.journalEntryId || '').filter(Boolean),
+  ]);
+  store.saveBills(all.filter((b) => !(b.id === bill.id && b.workspaceId === ws)));
+  store.saveJournalEntries(store.getJournalEntries().filter((e) => !(e.workspaceId === ws && linkedJeIds.has(e.id))));
+  res.json({ deleted: true });
+});
+
+// ---------- BUDGETS ----------
+router.get('/budgets', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const comparisons = buildBudgetComparisons({
+    budgets: store.getBudgets().filter((b) => b.workspaceId === ws),
+    accounts: getWsAccounts(ws),
+    entries: getWsEntries(ws),
+  });
+  res.json({ budgets: comparisons });
+});
+
+router.post('/budgets', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const name = String(req.body?.name || '').trim();
+    const accountId = String(req.body?.accountId || '');
+    const periodType = (req.body?.periodType || 'monthly') as Budget['periodType'];
+    const periodKey = String(req.body?.periodKey || '').trim();
+    const plannedCents =
+      req.body?.plannedCents !== undefined ? Math.round(Number(req.body.plannedCents)) : parseMoneyToCents(req.body?.planned || '0');
+    const alertThresholdPercent = Math.min(100, Math.max(10, Number(req.body?.alertThresholdPercent || 85)));
+
+    if (!name) throw new Error('Budget name is required.');
+    const acct = getWsAccounts(ws).find((a) => a.id === accountId && a.category === 'Expenses');
+    if (!acct) throw new Error('Select a valid expense account.');
+    if (plannedCents <= 0) throw new Error('Planned budget amount must be greater than zero.');
+    if (!periodKey) throw new Error('Period key is required (e.g., 2026-12, 2026-Q4, or 2026).');
+
+    const now = new Date().toISOString();
+    const budget: Budget = {
+      id: generateId('bud'),
+      workspaceId: ws,
+      name,
+      accountId,
+      category: acct.name,
+      periodType,
+      periodKey,
+      plannedCents,
+      alertThresholdPercent,
+      notes: String(req.body?.notes || '').trim(),
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.saveBudgets([...store.getBudgets(), budget]);
+    res.status(201).json({ budget });
+  } catch (err) {
