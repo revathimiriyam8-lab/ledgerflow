@@ -1299,3 +1299,133 @@ router.post('/budgets', (req: AuthedRequest, res) => {
     store.saveBudgets([...store.getBudgets(), budget]);
     res.status(201).json({ budget });
   } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.delete('/budgets/:id', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  store.saveBudgets(store.getBudgets().filter((b) => !(b.id === req.params.id && b.workspaceId === ws)));
+  res.json({ deleted: true });
+});
+
+// ---------- REPORTS ----------
+router.get('/reports', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const fromDate = req.query.fromDate ? String(req.query.fromDate) : undefined;
+  const toDate = req.query.toDate ? String(req.query.toDate) : undefined;
+  const asOfDate = req.query.asOfDate ? String(req.query.asOfDate) : toDate;
+  const accountId = req.query.accountId ? String(req.query.accountId) : undefined;
+
+  const accounts = getWsAccounts(ws);
+  const entries = getWsEntries(ws);
+  const invoices = store.getInvoices().filter((i) => i.workspaceId === ws);
+  const bills = store.getBills().filter((b) => b.workspaceId === ws);
+  const customers = store.getCustomers().filter((c) => c.workspaceId === ws);
+  const vendors = store.getVendors().filter((v) => v.workspaceId === ws);
+
+  res.json({
+    disclaimer:
+      'Calculated management reports generated from local double-entry records. Not audited financial statements or professional tax advice.',
+    profitAndLoss: buildProfitAndLoss({ accounts, entries, fromDate, toDate }),
+    balanceSheet: buildBalanceSheet({ accounts, entries, asOfDate }),
+    cashFlow: buildCashFlowReport({ accounts, entries, fromDate, toDate }),
+    trialBalance: buildTrialBalance({ accounts, entries, asOfDate }),
+    generalLedger: buildGeneralLedger({ accounts, entries, accountId, fromDate, toDate }),
+    accountsReceivable: buildAccountsReceivableReport(invoices, customers),
+    accountsPayable: buildAccountsPayableReport(bills, vendors),
+    taxSummary: buildTaxSummary({ invoices, bills, fromDate, toDate }),
+  });
+});
+
+// ---------- EXPORTS (CSV & JSON) ----------
+router.get('/export/:type', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const format = String(req.query.format || 'csv').toLowerCase();
+  const type = String(req.params.type || 'transactions');
+  const fromDate = req.query.fromDate ? String(req.query.fromDate) : undefined;
+  const toDate = req.query.toDate ? String(req.query.toDate) : undefined;
+
+  const accounts = getWsAccounts(ws);
+  const entries = getWsEntries(ws);
+  const accountMap = new Map(accounts.map((a) => [a.id, `${a.code} ${a.name}`]));
+
+  if (format === 'json') {
+    let payload: unknown = {};
+    if (type === 'transactions') payload = store.getTransactions().filter((t) => t.workspaceId === ws);
+    else if (type === 'invoices') payload = store.getInvoices().filter((i) => i.workspaceId === ws);
+    else if (type === 'pnl') payload = buildProfitAndLoss({ accounts, entries, fromDate, toDate });
+    else if (type === 'balance-sheet') payload = buildBalanceSheet({ accounts, entries, asOfDate: toDate });
+    else if (type === 'trial-balance') payload = buildTrialBalance({ accounts, entries, asOfDate: toDate });
+    else if (type === 'cash-flow') payload = buildCashFlowReport({ accounts, entries, fromDate, toDate });
+    else if (type === 'general-ledger') payload = buildGeneralLedger({ accounts, entries, fromDate, toDate });
+    else if (type === 'ar') payload = buildAccountsReceivableReport(store.getInvoices().filter((i) => i.workspaceId === ws), store.getCustomers().filter((c) => c.workspaceId === ws));
+    else if (type === 'ap') payload = buildAccountsPayableReport(store.getBills().filter((b) => b.workspaceId === ws), store.getVendors().filter((v) => v.workspaceId === ws));
+    else if (type === 'tax') payload = buildTaxSummary({ invoices: store.getInvoices().filter((i) => i.workspaceId === ws), bills: store.getBills().filter((b) => b.workspaceId === ws), fromDate, toDate });
+    else payload = buildDashboardSummary({ accounts, entries, transactions: store.getTransactions().filter((t) => t.workspaceId === ws), invoices: store.getInvoices().filter((i) => i.workspaceId === ws), bills: store.getBills().filter((b) => b.workspaceId === ws), budgets: store.getBudgets().filter((b) => b.workspaceId === ws) });
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="ledgerflow-${type}.json"`);
+    res.send(JSON.stringify(payload, null, 2));
+    return;
+  }
+
+  let csv = '';
+  if (type === 'transactions') {
+    const txs = store.getTransactions().filter((t) => t.workspaceId === ws);
+    csv = toCsv(
+      ['Date', 'Type', 'Party', 'Category', 'Account', 'Amount', 'Method', 'Reference', 'Status', 'Notes'],
+      txs.map((t) => [t.date, t.type, t.partyName, t.category, accountMap.get(t.accountId) || '', centsToDecimalString(t.amountCents), t.paymentMethod, t.reference, t.status, t.notes])
+    );
+  } else if (type === 'invoices') {
+    const custMap = new Map(store.getCustomers().filter((c) => c.workspaceId === ws).map((c) => [c.id, c.company || c.name]));
+    const invs = store.getInvoices().filter((i) => i.workspaceId === ws);
+    csv = toCsv(
+      ['Invoice #', 'Customer', 'Issue Date', 'Due Date', 'Status', 'Subtotal', 'Discount', 'Tax', 'Total', 'Paid', 'Balance Due'],
+      invs.map((i) => [i.invoiceNumber, custMap.get(i.customerId) || '', i.issueDate, i.dueDate, resolveInvoiceStatus(i), centsToDecimalString(i.subtotalCents), centsToDecimalString(i.discountCents), centsToDecimalString(i.taxCents), centsToDecimalString(i.totalCents), centsToDecimalString(i.paidCents), centsToDecimalString(i.balanceDueCents)])
+    );
+  } else if (type === 'pnl') {
+    const pnl = buildProfitAndLoss({ accounts, entries, fromDate, toDate });
+    csv = toCsv(
+      ['Section', 'Code', 'Account', 'Amount'],
+      [
+        ...pnl.revenueLines.map((l) => ['Revenue', l.code, l.name, centsToDecimalString(l.amountCents)]),
+        ['Total Revenue', '', '', centsToDecimalString(pnl.totalRevenueCents)],
+        ...pnl.expenseLines.map((l) => ['Expense', l.code, l.name, centsToDecimalString(l.amountCents)]),
+        ['Total Expenses', '', '', centsToDecimalString(pnl.totalExpensesCents)],
+        ['Net Profit', '', '', centsToDecimalString(pnl.netProfitCents)],
+      ]
+    );
+  } else if (type === 'balance-sheet') {
+    const bs = buildBalanceSheet({ accounts, entries, asOfDate: toDate });
+    csv = toCsv(
+      ['Section', 'Code', 'Account', 'Amount'],
+      [
+        ...bs.assets.map((l) => ['Assets', l.code, l.name, centsToDecimalString(l.amountCents)]),
+        ['Total Assets', '', '', centsToDecimalString(bs.totalAssetsCents)],
+        ...bs.liabilities.map((l) => ['Liabilities', l.code, l.name, centsToDecimalString(l.amountCents)]),
+        ['Total Liabilities', '', '', centsToDecimalString(bs.totalLiabilitiesCents)],
+        ...bs.equity.map((l) => ['Equity', l.code, l.name, centsToDecimalString(l.amountCents)]),
+        ['Total Equity', '', '', centsToDecimalString(bs.totalEquityCents)],
+      ]
+    );
+  } else if (type === 'trial-balance') {
+    const tb = buildTrialBalance({ accounts, entries, asOfDate: toDate });
+    csv = toCsv(
+      ['Code', 'Account', 'Category', 'Debit', 'Credit'],
+      [
+        ...tb.rows.map((r) => [r.code, r.name, r.category, centsToDecimalString(r.debitBalanceCents), centsToDecimalString(r.creditBalanceCents)]),
+        ['TOTAL', '', '', centsToDecimalString(tb.totalDebitCents), centsToDecimalString(tb.totalCreditCents)],
+      ]
+    );
+  } else if (type === 'cash-flow') {
+    const cf = buildCashFlowReport({ accounts, entries, fromDate, toDate });
+    csv = toCsv(
+      ['Date', 'Entry #', 'Section', 'Description', 'Amount'],
+      cf.lines.map((l) => [l.date, l.entryNumber, l.section, l.description, centsToDecimalString(l.amountCents)])
+    );
+  } else if (type === 'general-ledger') {
+    const gl = buildGeneralLedger({ accounts, entries, fromDate, toDate });
+    const rows: Array<Array<unknown>> = [];
+    for (const l of gl.ledgers) {
+      for (const m of l.movements) {
