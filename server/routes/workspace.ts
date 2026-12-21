@@ -1429,3 +1429,133 @@ router.get('/export/:type', (req: AuthedRequest, res) => {
     const rows: Array<Array<unknown>> = [];
     for (const l of gl.ledgers) {
       for (const m of l.movements) {
+        rows.push([l.code, l.name, m.date, m.entryNumber, m.reference, m.description, centsToDecimalString(m.debitCents), centsToDecimalString(m.creditCents), centsToDecimalString(m.runningBalanceCents)]);
+      }
+    }
+    csv = toCsv(['Code', 'Account', 'Date', 'Entry #', 'Reference', 'Description', 'Debit', 'Credit', 'Balance'], rows);
+  } else if (type === 'ar') {
+    const ar = buildAccountsReceivableReport(store.getInvoices().filter((i) => i.workspaceId === ws), store.getCustomers().filter((c) => c.workspaceId === ws));
+    csv = toCsv(['Invoice #', 'Customer', 'Issue Date', 'Due Date', 'Days Past Due', 'Balance Due'], ar.items.map((i) => [i.invoiceNumber, i.customerName, i.issueDate, i.dueDate, i.daysPastDue, centsToDecimalString(i.balanceDueCents)]));
+  } else if (type === 'ap') {
+    const ap = buildAccountsPayableReport(store.getBills().filter((b) => b.workspaceId === ws), store.getVendors().filter((v) => v.workspaceId === ws));
+    csv = toCsv(['Bill #', 'Vendor', 'Issue Date', 'Due Date', 'Days Past Due', 'Balance Due'], ap.items.map((i) => [i.billNumber, i.vendorName, i.issueDate, i.dueDate, i.daysPastDue, centsToDecimalString(i.balanceDueCents)]));
+  } else if (type === 'tax') {
+    const tax = buildTaxSummary({ invoices: store.getInvoices().filter((i) => i.workspaceId === ws), bills: store.getBills().filter((b) => b.workspaceId === ws), fromDate, toDate });
+    csv = toCsv(['Metric', 'Amount'], [['Taxable Sales', centsToDecimalString(tax.taxableSalesCents)], ['Tax Collected', centsToDecimalString(tax.taxCollectedCents)], ['Taxable Purchases', centsToDecimalString(tax.taxablePurchasesCents)], ['Tax Paid on Bills', centsToDecimalString(tax.taxPaidOnBillsCents)], ['Net Tax Liability', centsToDecimalString(tax.netTaxLiabilityCents)]]);
+  }
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="ledgerflow-${type}.csv"`);
+  res.send(csv);
+});
+
+// ---------- SETTINGS & BACKUP/RESTORE ----------
+router.get('/settings', (req: AuthedRequest, res) => {
+  res.json({ settings: getWsSettings(getWs(req)) });
+});
+
+router.put('/settings', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const existing = getWsSettings(ws);
+    const currency = (CURRENCY_SYMBOLS[req.body?.currency as BusinessSettings['currency']]
+      ? req.body.currency
+      : existing.currency) as BusinessSettings['currency'];
+    const taxRate = String(req.body?.defaultTaxRatePercent ?? existing.defaultTaxRatePercent).trim();
+    if (!Number.isFinite(Number(taxRate)) || Number(taxRate) < 0 || Number(taxRate) > 100) {
+      throw new Error('Default tax rate must be between 0 and 100.');
+    }
+
+    const updated: BusinessSettings = {
+      ...existing,
+      businessName: String(req.body?.businessName ?? existing.businessName).trim() || existing.businessName,
+      legalName: String(req.body?.legalName ?? existing.legalName).trim(),
+      email: String(req.body?.email ?? existing.email).trim(),
+      phone: String(req.body?.phone ?? existing.phone).trim(),
+      address: String(req.body?.address ?? existing.address).trim(),
+      taxId: String(req.body?.taxId ?? existing.taxId).trim(),
+      currency,
+      currencySymbol: CURRENCY_SYMBOLS[currency],
+      dateFormat: (['YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY'].includes(req.body?.dateFormat)
+        ? req.body.dateFormat
+        : existing.dateFormat) as BusinessSettings['dateFormat'],
+      fiscalYearStartMonth: Math.min(12, Math.max(1, Number(req.body?.fiscalYearStartMonth || existing.fiscalYearStartMonth))),
+      defaultTaxRatePercent: taxRate,
+      defaultTaxLabel: String(req.body?.defaultTaxLabel ?? existing.defaultTaxLabel).trim() || 'Tax',
+      invoicePrefix: String(req.body?.invoicePrefix ?? existing.invoicePrefix).trim() || 'INV-',
+      nextInvoiceSequence: Math.max(1, Math.floor(Number(req.body?.nextInvoiceSequence || existing.nextInvoiceSequence))),
+      billPrefix: String(req.body?.billPrefix ?? existing.billPrefix).trim() || 'BILL-',
+      nextBillSequence: Math.max(1, Math.floor(Number(req.body?.nextBillSequence || existing.nextBillSequence))),
+      invoicePaymentTerms: String(req.body?.invoicePaymentTerms ?? existing.invoicePaymentTerms).trim(),
+      invoiceFooterNote: String(req.body?.invoiceFooterNote ?? existing.invoiceFooterNote).trim(),
+      updatedAt: new Date().toISOString(),
+    };
+    saveWsSettings(updated);
+    res.json({ settings: updated });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.get('/backup', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const snapshot: WorkspaceSnapshot = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings: getWsSettings(ws),
+    accounts: getWsAccounts(ws),
+    journalEntries: getWsEntries(ws),
+    transactions: store.getTransactions().filter((t) => t.workspaceId === ws),
+    customers: store.getCustomers().filter((c) => c.workspaceId === ws),
+    vendors: store.getVendors().filter((v) => v.workspaceId === ws),
+    invoices: store.getInvoices().filter((i) => i.workspaceId === ws),
+    bills: store.getBills().filter((b) => b.workspaceId === ws),
+    budgets: store.getBudgets().filter((b) => b.workspaceId === ws),
+  };
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Content-Disposition', `attachment; filename="ledgerflow-backup-${new Date().toISOString().slice(0, 10)}.json"`);
+  res.send(JSON.stringify(snapshot, null, 2));
+});
+
+router.post('/restore', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const data = req.body as Partial<WorkspaceSnapshot>;
+    if (!data || !Array.isArray(data.accounts) || !Array.isArray(data.journalEntries)) {
+      throw new Error('Invalid backup file. Missing accounts or journalEntries.');
+    }
+
+    const scopedAccounts = data.accounts.map((a) => ({ ...a, workspaceId: ws }));
+    const scopedEntries = data.journalEntries.map((e) => ({ ...e, workspaceId: ws }));
+    for (const je of scopedEntries) {
+      if (je.status === 'posted') {
+        const v = validateJournalLines(je.lines, scopedAccounts);
+        if (!v.valid) throw new Error(`Backup journal ${je.entryNumber} is invalid: ${v.error}`);
+      }
+    }
+
+    store.saveAccounts([...store.getAccounts().filter((x) => x.workspaceId !== ws), ...scopedAccounts]);
+    store.saveJournalEntries([...store.getJournalEntries().filter((x) => x.workspaceId !== ws), ...scopedEntries]);
+    store.saveTransactions([...store.getTransactions().filter((x) => x.workspaceId !== ws), ...((data.transactions || []).map((t) => ({ ...t, workspaceId: ws })))]);
+    store.saveCustomers([...store.getCustomers().filter((x) => x.workspaceId !== ws), ...((data.customers || []).map((c) => ({ ...c, workspaceId: ws })))]);
+    store.saveVendors([...store.getVendors().filter((x) => x.workspaceId !== ws), ...((data.vendors || []).map((v) => ({ ...v, workspaceId: ws })))]);
+    store.saveInvoices([...store.getInvoices().filter((x) => x.workspaceId !== ws), ...((data.invoices || []).map((i) => ({ ...i, workspaceId: ws })))]);
+    store.saveBills([...store.getBills().filter((x) => x.workspaceId !== ws), ...((data.bills || []).map((b) => ({ ...b, workspaceId: ws })))]);
+    store.saveBudgets([...store.getBudgets().filter((x) => x.workspaceId !== ws), ...((data.budgets || []).map((b) => ({ ...b, workspaceId: ws })))]);
+    if (data.settings) {
+      saveWsSettings({ ...data.settings, workspaceId: ws, updatedAt: new Date().toISOString() });
+    }
+    res.json({ restored: true });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.post('/reset-sample', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const current = getWsSettings(ws);
+  seedWorkspaceData(ws, current.businessName || 'Alder & Pine Studio');
+  res.json({ reset: true });
+});
+
+export default router;
