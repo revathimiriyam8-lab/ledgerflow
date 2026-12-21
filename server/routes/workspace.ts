@@ -909,3 +909,133 @@ router.put('/invoices/:id', (req: AuthedRequest, res) => {
       taxRatePercent,
       subtotalCents: totals.subtotalCents,
       discountCents: totals.discountCents,
+      taxableCents: totals.taxableCents,
+      taxCents: totals.taxCents,
+      totalCents: totals.totalCents,
+      paidCents: totals.paidCents,
+      balanceDueCents: totals.balanceDueCents,
+      notes: String(req.body?.notes ?? existing.notes),
+      terms: String(req.body?.terms ?? existing.terms),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const allEntries = store.getJournalEntries();
+    const jeIdx = allEntries.findIndex((e) => e.id === existing.journalEntryId && e.workspaceId === ws);
+
+    if (requestedStatus === 'draft' || requestedStatus === 'cancelled') {
+      if (jeIdx !== -1) {
+        allEntries[jeIdx] = { ...allEntries[jeIdx], status: 'void', updatedAt: new Date().toISOString() };
+      }
+    } else {
+      const je = buildInvoiceJournalEntry({
+        workspaceId: ws,
+        entryNumber:
+          jeIdx !== -1 ? allEntries[jeIdx].entryNumber : nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), issueDate),
+        invoice: updated,
+        accountsReceivableId: arAcct.id,
+        salesTaxPayableId: taxAcct?.id,
+        defaultRevenueId: revAcct.id,
+        customerName: customer.company || customer.name,
+        existingId: jeIdx !== -1 ? allEntries[jeIdx].id : undefined,
+        existingCreatedAt: jeIdx !== -1 ? allEntries[jeIdx].createdAt : undefined,
+      });
+      const check = validateJournalLines(je.lines, wsAccounts);
+      if (!check.valid) throw new Error(check.error);
+      if (jeIdx !== -1) allEntries[jeIdx] = je;
+      else allEntries.push(je);
+      updated.journalEntryId = je.id;
+    }
+
+    store.saveJournalEntries(allEntries);
+    updated.status = resolveInvoiceStatus(updated);
+    all[idx] = updated;
+    store.saveInvoices(all);
+    res.json({ invoice: updated });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.post('/invoices/:id/payments', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const all = store.getInvoices();
+    const idx = all.findIndex((i) => i.id === req.params.id && i.workspaceId === ws);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Invoice not found.' });
+      return;
+    }
+    const inv = all[idx];
+    if (inv.status === 'cancelled') throw new Error('Cannot record payment on a cancelled invoice.');
+
+    const wsAccounts = getWsAccounts(ws);
+    const arAcct = findAccountByCode(wsAccounts, '1200');
+    const revAcct = findAccountByCode(wsAccounts, '4000');
+    const taxAcct = findAccountByCode(wsAccounts, '2100');
+    if (!arAcct || !revAcct) throw new Error('System accounts required.');
+
+    const date = validDate(req.body?.date);
+    const amountCents =
+      req.body?.amountCents !== undefined ? Math.round(Number(req.body.amountCents)) : parseMoneyToCents(req.body?.amount || '0');
+    if (amountCents <= 0) throw new Error('Payment amount must be greater than zero.');
+    if (amountCents > inv.balanceDueCents) {
+      throw new Error(`Payment exceeds balance due ($${centsToDecimalString(inv.balanceDueCents)}).`);
+    }
+
+    const paymentAccountId = String(req.body?.paymentAccountId || findAccountByCode(wsAccounts, '1010')?.id || '');
+    if (!wsAccounts.some((a) => a.id === paymentAccountId && !a.archived)) {
+      throw new Error('Select a valid deposit account.');
+    }
+
+    const customer = store.getCustomers().find((c) => c.id === inv.customerId && c.workspaceId === ws);
+    const custName = customer?.company || customer?.name || 'Customer';
+
+    const allEntries = store.getJournalEntries();
+    // Auto-post invoice journal if paying a draft invoice
+    if (!inv.journalEntryId || inv.status === 'draft') {
+      const issueJe = buildInvoiceJournalEntry({
+        workspaceId: ws,
+        entryNumber: nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), inv.issueDate),
+        invoice: inv,
+        accountsReceivableId: arAcct.id,
+        salesTaxPayableId: taxAcct?.id,
+        defaultRevenueId: revAcct.id,
+        customerName: custName,
+      });
+      allEntries.push(issueJe);
+      inv.journalEntryId = issueJe.id;
+      inv.status = 'sent';
+    }
+
+    const payment: PaymentRecord = {
+      id: generateId('pmt'),
+      date,
+      amountCents,
+      paymentAccountId,
+      method: (req.body?.method || 'ACH') as PaymentRecord['method'],
+      reference: String(req.body?.reference || '').trim(),
+      notes: String(req.body?.notes || '').trim(),
+      createdAt: new Date().toISOString(),
+    };
+
+    const payJe: JournalEntry = {
+      id: generateId('je'),
+      workspaceId: ws,
+      entryNumber: nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), date),
+      date,
+      reference: payment.reference || inv.invoiceNumber,
+      description: `Payment received — ${inv.invoiceNumber} (${custName})`,
+      sourceType: 'invoice_payment',
+      sourceId: inv.id,
+      status: 'posted',
+      lines: [
+        { accountId: paymentAccountId, description: `Deposit for ${inv.invoiceNumber}`, debitCents: amountCents, creditCents: 0 },
+        { accountId: arAcct.id, description: `AR settlement ${inv.invoiceNumber}`, debitCents: 0, creditCents: amountCents },
+      ],
+      createdAt: payment.createdAt,
+      updatedAt: payment.createdAt,
+    };
+
+    const check = validateJournalLines(payJe.lines, wsAccounts);
+    if (!check.valid) throw new Error(check.error);
+    payment.journalEntryId = payJe.id;
