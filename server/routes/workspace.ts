@@ -1039,3 +1039,133 @@ router.post('/invoices/:id/payments', (req: AuthedRequest, res) => {
     const check = validateJournalLines(payJe.lines, wsAccounts);
     if (!check.valid) throw new Error(check.error);
     payment.journalEntryId = payJe.id;
+    allEntries.push(payJe);
+
+    inv.payments = [...inv.payments, payment];
+    inv.paidCents = sumCents(inv.payments.map((p) => p.amountCents));
+    inv.balanceDueCents = Math.max(0, inv.totalCents - inv.paidCents);
+    inv.status = resolveInvoiceStatus(inv);
+    inv.updatedAt = new Date().toISOString();
+
+    all[idx] = inv;
+    store.saveJournalEntries(allEntries);
+    store.saveInvoices(all);
+    res.json({ invoice: inv });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.delete('/invoices/:id', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const all = store.getInvoices();
+  const inv = all.find((i) => i.id === req.params.id && i.workspaceId === ws);
+  if (!inv) {
+    res.status(404).json({ error: 'Invoice not found.' });
+    return;
+  }
+  const linkedJeIds = new Set<string>([
+    ...(inv.journalEntryId ? [inv.journalEntryId] : []),
+    ...inv.payments.map((p) => p.journalEntryId || '').filter(Boolean),
+  ]);
+  store.saveInvoices(all.filter((i) => !(i.id === inv.id && i.workspaceId === ws)));
+  store.saveJournalEntries(store.getJournalEntries().filter((e) => !(e.workspaceId === ws && linkedJeIds.has(e.id))));
+  res.json({ deleted: true });
+});
+
+// ---------- BILLS ----------
+router.get('/bills', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const list = store
+    .getBills()
+    .filter((b) => b.workspaceId === ws)
+    .map((b) => ({ ...b, status: resolveBillStatus(b) }))
+    .sort((a, b) => b.issueDate.localeCompare(a.issueDate) || b.billNumber.localeCompare(a.billNumber));
+  res.json({ bills: list });
+});
+
+router.post('/bills', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const settings = getWsSettings(ws);
+    const wsAccounts = getWsAccounts(ws);
+    const apAcct = findAccountByCode(wsAccounts, '2000');
+    const expAcct = findAccountByCode(wsAccounts, '5300') || wsAccounts.find((a) => a.category === 'Expenses');
+    if (!apAcct || !expAcct) throw new Error('Accounts Payable (2000) and an Expense account are required.');
+
+    const vendorId = String(req.body?.vendorId || '');
+    const vendor = store.getVendors().find((v) => v.id === vendorId && v.workspaceId === ws);
+    if (!vendor) throw new Error('Select a valid vendor.');
+
+    const issueDate = validDate(req.body?.issueDate);
+    const dueDate = validDate(req.body?.dueDate);
+    const items = safeLineItems(req.body?.items, expAcct.id);
+    const taxRatePercent = String(req.body?.taxRatePercent ?? '0').trim() || '0';
+    const totals = calculateInvoiceTotals({ items, discountType: 'percent', discountValue: '0', taxRatePercent, paidCents: 0 });
+    items.forEach((it, idx) => {
+      it.amountCents = totals.lineAmountsCents[idx];
+    });
+
+    const billNumber =
+      String(req.body?.billNumber || '').trim() ||
+      `${settings.billPrefix}${String(settings.nextBillSequence).padStart(4, '0')}`;
+
+    const now = new Date().toISOString();
+    const bill: Bill = {
+      id: generateId('bill'),
+      workspaceId: ws,
+      billNumber,
+      vendorId,
+      issueDate,
+      dueDate,
+      status: 'pending',
+      items,
+      taxRatePercent,
+      subtotalCents: totals.subtotalCents,
+      taxCents: totals.taxCents,
+      totalCents: totals.totalCents,
+      paidCents: 0,
+      balanceDueCents: totals.totalCents,
+      notes: String(req.body?.notes || '').trim(),
+      payments: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const allEntries = store.getJournalEntries();
+    const je = buildBillJournalEntry({
+      workspaceId: ws,
+      entryNumber: nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), issueDate),
+      bill,
+      accountsPayableId: apAcct.id,
+      defaultExpenseId: expAcct.id,
+      vendorName: vendor.company || vendor.name,
+    });
+    const check = validateJournalLines(je.lines, wsAccounts);
+    if (!check.valid) throw new Error(check.error);
+
+    store.saveJournalEntries([...allEntries, je]);
+    bill.journalEntryId = je.id;
+    bill.status = resolveBillStatus(bill);
+    store.saveBills([...store.getBills(), bill]);
+    if (!req.body?.billNumber) {
+      saveWsSettings({ ...settings, nextBillSequence: settings.nextBillSequence + 1, updatedAt: now });
+    }
+    res.status(201).json({ bill });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.post('/bills/:id/payments', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const all = store.getBills();
+    const idx = all.findIndex((b) => b.id === req.params.id && b.workspaceId === ws);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Bill not found.' });
+      return;
+    }
+    const bill = all[idx];
+    const wsAccounts = getWsAccounts(ws);
+    const apAcct = findAccountByCode(wsAccounts, '2000');
