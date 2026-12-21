@@ -1,3 +1,6 @@
 {
   "name": "LedgerFlow",
   "description": "Local double-entry accounting and financial management platform for small businesses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
