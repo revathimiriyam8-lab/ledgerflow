@@ -259,3 +259,133 @@ router.post('/accounts/:id/archive', (req: AuthedRequest, res) => {
 
 // ---------- JOURNAL ENTRIES (DOUBLE-ENTRY) ----------
 router.get('/journal', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const entries = getWsEntries(ws).sort((a, b) => b.date.localeCompare(a.date) || b.entryNumber.localeCompare(a.entryNumber));
+  res.json({ entries });
+});
+
+router.post('/journal', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const date = validDate(req.body?.date);
+    const description = String(req.body?.description || '').trim();
+    const reference = String(req.body?.reference || '').trim();
+    if (!description) throw new Error('Description is required.');
+
+    const rawLines = Array.isArray(req.body?.lines) ? req.body.lines : [];
+    const lines = rawLines.map((l: any) => ({
+      accountId: String(l?.accountId || ''),
+      description: String(l?.description || description).trim(),
+      debitCents: l?.debitCents !== undefined ? Math.round(Number(l.debitCents)) : parseMoneyToCents(l?.debit || '0'),
+      creditCents: l?.creditCents !== undefined ? Math.round(Number(l.creditCents)) : parseMoneyToCents(l?.credit || '0'),
+    }));
+
+    const wsAccounts = getWsAccounts(ws);
+    const validation = validateJournalLines(lines, wsAccounts);
+    if (!validation.valid) {
+      res.status(400).json({ error: validation.error });
+      return;
+    }
+
+    const allEntries = store.getJournalEntries();
+    const wsEntries = allEntries.filter((e) => e.workspaceId === ws);
+    const now = new Date().toISOString();
+    const entry: JournalEntry = {
+      id: generateId('je'),
+      workspaceId: ws,
+      entryNumber: nextJournalEntryNumber(wsEntries, date),
+      date,
+      reference,
+      description,
+      sourceType: 'manual',
+      status: 'posted',
+      lines,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    store.saveJournalEntries([...allEntries, entry]);
+    res.status(201).json({ entry });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.post('/journal/:id/void', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const all = store.getJournalEntries();
+  const idx = all.findIndex((e) => e.id === req.params.id && e.workspaceId === ws);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Journal entry not found.' });
+    return;
+  }
+  if (all[idx].sourceType !== 'manual') {
+    res.status(400).json({ error: 'Only manual journal entries can be voided here. Edit or cancel the source transaction, invoice, or bill instead.' });
+    return;
+  }
+  all[idx] = { ...all[idx], status: 'void', updatedAt: new Date().toISOString() };
+  store.saveJournalEntries(all);
+  res.json({ entry: all[idx] });
+});
+
+// ---------- TRANSACTIONS ----------
+router.get('/transactions', (req: AuthedRequest, res) => {
+  const ws = getWs(req);
+  const type = String(req.query.type || '');
+  const status = String(req.query.status || '');
+  const search = String(req.query.search || '').trim().toLowerCase();
+  const fromDate = String(req.query.fromDate || '');
+  const toDate = String(req.query.toDate || '');
+
+  const list = store
+    .getTransactions()
+    .filter((t) => t.workspaceId === ws)
+    .filter((t) => {
+      if (type && type !== 'all' && t.type !== type) return false;
+      if (status && status !== 'all' && t.status !== status) return false;
+      if (fromDate && t.date < fromDate) return false;
+      if (toDate && t.date > toDate) return false;
+      if (search) {
+        const hay = `${t.partyName} ${t.category} ${t.reference} ${t.notes}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+
+  res.json({ transactions: list });
+});
+
+router.post('/transactions', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const date = validDate(req.body?.date);
+    const type = req.body?.type === 'income' ? 'income' : 'expense';
+    const accountId = String(req.body?.accountId || '');
+    const paymentAccountId = String(req.body?.paymentAccountId || '');
+    const category = String(req.body?.category || '').trim();
+    const partyName = String(req.body?.partyName || '').trim() || (type === 'income' ? 'Customer' : 'Vendor');
+    const amountCents =
+      req.body?.amountCents !== undefined ? Math.round(Number(req.body.amountCents)) : parseMoneyToCents(req.body?.amount || '0');
+    const paymentMethod = (req.body?.paymentMethod || 'Bank Transfer') as TransactionRecord['paymentMethod'];
+    const reference = String(req.body?.reference || '').trim();
+    const status = (req.body?.status || 'cleared') as TransactionRecord['status'];
+    const notes = String(req.body?.notes || '').trim();
+    const customerId = req.body?.customerId ? String(req.body.customerId) : undefined;
+    const vendorId = req.body?.vendorId ? String(req.body.vendorId) : undefined;
+
+    if (amountCents <= 0) throw new Error('Transaction amount must be greater than zero.');
+    if (!category) throw new Error('Category is required.');
+
+    const wsAccounts = getWsAccounts(ws);
+    if (!wsAccounts.some((a) => a.id === accountId && !a.archived)) {
+      throw new Error('Select a valid active revenue or expense account.');
+    }
+    if (!wsAccounts.some((a) => a.id === paymentAccountId && !a.archived)) {
+      throw new Error('Select a valid active payment account.');
+    }
+
+    let attachment = undefined;
+    if (req.body?.attachment?.contentBase64 && req.body?.attachment?.originalName) {
+      attachment = saveAttachmentFile({
+        workspaceId: ws,
