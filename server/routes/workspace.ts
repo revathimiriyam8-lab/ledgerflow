@@ -389,3 +389,133 @@ router.post('/transactions', (req: AuthedRequest, res) => {
     if (req.body?.attachment?.contentBase64 && req.body?.attachment?.originalName) {
       attachment = saveAttachmentFile({
         workspaceId: ws,
+        originalName: String(req.body.attachment.originalName),
+        contentBase64: String(req.body.attachment.contentBase64),
+        mimeType: String(req.body.attachment.mimeType || 'application/octet-stream'),
+      });
+    }
+
+    const id = generateId('tx');
+    const now = new Date().toISOString();
+    const tx: TransactionRecord = {
+      id,
+      workspaceId: ws,
+      date,
+      type,
+      accountId,
+      paymentAccountId,
+      category,
+      partyName,
+      customerId,
+      vendorId,
+      amountCents,
+      paymentMethod,
+      reference,
+      status,
+      notes,
+      attachment,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const allEntries = store.getJournalEntries();
+    if (status !== 'void') {
+      const je = buildTransactionJournalEntry({
+        workspaceId: ws,
+        entryNumber: nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), date),
+        sourceId: id,
+        date,
+        type,
+        accountId,
+        paymentAccountId,
+        amountCents,
+        reference,
+        description: `${partyName} — ${category}`,
+      });
+      const check = validateJournalLines(je.lines, wsAccounts);
+      if (!check.valid) throw new Error(check.error);
+      store.saveJournalEntries([...allEntries, je]);
+      tx.journalEntryId = je.id;
+    }
+
+    store.saveTransactions([...store.getTransactions(), tx]);
+    res.status(201).json({ transaction: tx });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+router.put('/transactions/:id', (req: AuthedRequest, res) => {
+  try {
+    const ws = getWs(req);
+    const allTx = store.getTransactions();
+    const idx = allTx.findIndex((t) => t.id === req.params.id && t.workspaceId === ws);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Transaction not found.' });
+      return;
+    }
+    const existing = allTx[idx];
+    const date = req.body?.date ? validDate(req.body.date) : existing.date;
+    const type = req.body?.type ? (req.body.type === 'income' ? 'income' : 'expense') : existing.type;
+    const accountId = String(req.body?.accountId || existing.accountId);
+    const paymentAccountId = String(req.body?.paymentAccountId || existing.paymentAccountId);
+    const category = String(req.body?.category ?? existing.category).trim();
+    const partyName = String(req.body?.partyName ?? existing.partyName).trim();
+    const amountCents =
+      req.body?.amountCents !== undefined
+        ? Math.round(Number(req.body.amountCents))
+        : req.body?.amount !== undefined
+          ? parseMoneyToCents(req.body.amount)
+          : existing.amountCents;
+    const paymentMethod = (req.body?.paymentMethod || existing.paymentMethod) as TransactionRecord['paymentMethod'];
+    const reference = String(req.body?.reference ?? existing.reference).trim();
+    const status = (req.body?.status || existing.status) as TransactionRecord['status'];
+    const notes = String(req.body?.notes ?? existing.notes).trim();
+
+    if (amountCents <= 0) throw new Error('Amount must be greater than zero.');
+
+    const wsAccounts = getWsAccounts(ws);
+    if (!wsAccounts.some((a) => a.id === accountId)) throw new Error('Invalid category account.');
+    if (!wsAccounts.some((a) => a.id === paymentAccountId)) throw new Error('Invalid payment account.');
+
+    let attachment = existing.attachment;
+    if (req.body?.attachment?.contentBase64 && req.body?.attachment?.originalName) {
+      attachment = saveAttachmentFile({
+        workspaceId: ws,
+        originalName: String(req.body.attachment.originalName),
+        contentBase64: String(req.body.attachment.contentBase64),
+        mimeType: String(req.body.attachment.mimeType || 'application/octet-stream'),
+      });
+    }
+
+    const updated: TransactionRecord = {
+      ...existing,
+      date,
+      type,
+      accountId,
+      paymentAccountId,
+      category,
+      partyName,
+      customerId: req.body?.customerId !== undefined ? (req.body.customerId || undefined) : existing.customerId,
+      vendorId: req.body?.vendorId !== undefined ? (req.body.vendorId || undefined) : existing.vendorId,
+      amountCents,
+      paymentMethod,
+      reference,
+      status,
+      notes,
+      attachment,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const allEntries = store.getJournalEntries();
+    const jeIdx = allEntries.findIndex((e) => e.id === existing.journalEntryId && e.workspaceId === ws);
+
+    if (status === 'void') {
+      if (jeIdx !== -1) {
+        allEntries[jeIdx] = { ...allEntries[jeIdx], status: 'void', updatedAt: new Date().toISOString() };
+      }
+    } else {
+      const rebuilt = buildTransactionJournalEntry({
+        workspaceId: ws,
+        entryNumber:
+          jeIdx !== -1 ? allEntries[jeIdx].entryNumber : nextJournalEntryNumber(allEntries.filter((e) => e.workspaceId === ws), date),
