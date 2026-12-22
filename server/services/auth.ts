@@ -124,3 +124,66 @@ export interface AuthedRequest extends Request {
 export function resolveSessionUser(req: Request): { user: SafeUser; token: string } | null {
   const authHeader = req.header('authorization');
   let token = '';
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.slice(7).trim();
+  }
+  if (!token) {
+    const cookies = parseCookies(req.header('cookie'));
+    token = cookies[SESSION_COOKIE_NAME] || '';
+  }
+  if (!token) return null;
+
+  const tokenHash = hashToken(token);
+  const sessions = store.getSessions();
+  const session = sessions.find((s) => s.tokenHash === tokenHash);
+  if (!session) return null;
+  if (new Date(session.expiresAt).getTime() <= Date.now()) {
+    store.saveSessions(sessions.filter((s) => s.tokenHash !== tokenHash));
+    return null;
+  }
+
+  const user = store.getUsers().find((u) => u.id === session.userId);
+  if (!user) return null;
+  return { user: toSafeUser(user), token };
+}
+
+/** Verify CSRF protections on cookie-authenticated state-changing requests */
+export function verifyCsrf(req: Request): boolean {
+  const method = req.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+
+  // Custom request header cannot be forged cross-origin without CORS preflight
+  if (req.header('x-requested-with') === 'LedgerFlow') return true;
+
+  const origin = req.header('origin');
+  const forwardedHost = req.header('x-forwarded-host') || req.header('host');
+  if (origin && forwardedHost) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost === forwardedHost) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
+  const resolved = resolveSessionUser(req);
+  if (!resolved) {
+    res.status(401).json({ error: 'Authentication required. Please sign in.' });
+    return;
+  }
+
+  // If authenticated via cookie (not Bearer), verify CSRF origin/header on mutations
+  const usesBearer = Boolean(req.header('authorization')?.startsWith('Bearer '));
+  if (!usesBearer && !verifyCsrf(req)) {
+    res.status(403).json({ error: 'Request verification failed.' });
+    return;
+  }
+
+  req.user = resolved.user;
+  req.workspaceId = resolved.user.workspaceId;
+  req.sessionToken = resolved.token;
+  next();
+}
