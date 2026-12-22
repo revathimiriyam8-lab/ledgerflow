@@ -293,3 +293,76 @@ export function buildCashFlowReport(params: {
     let section: 'Operating' | 'Investing' | 'Financing' = 'Operating';
     for (const cl of counterLines) {
       const acct = accountMap.get(cl.accountId);
+      if (!acct) continue;
+      if (acct.category === 'Equity' || /loan|note payable|debt/i.test(acct.name + ' ' + acct.subtype)) {
+        section = 'Financing';
+        break;
+      }
+      if (acct.category === 'Assets' && /fixed|equipment|furniture|property/i.test(acct.name + ' ' + acct.subtype)) {
+        section = 'Investing';
+        break;
+      }
+    }
+
+    if (section === 'Operating') {
+      if (netCashChange > 0) operatingInCents += netCashChange;
+      else operatingOutCents += Math.abs(netCashChange);
+    } else if (section === 'Investing') {
+      if (netCashChange > 0) investingInCents += netCashChange;
+      else investingOutCents += Math.abs(netCashChange);
+    } else {
+      if (netCashChange > 0) financingInCents += netCashChange;
+      else financingOutCents += Math.abs(netCashChange);
+    }
+
+    lines.push({
+      date: entry.date,
+      entryNumber: entry.entryNumber,
+      description: entry.description,
+      section,
+      amountCents: netCashChange,
+    });
+  }
+
+  const netOperatingCents = operatingInCents - operatingOutCents;
+  const netInvestingCents = investingInCents - investingOutCents;
+  const netFinancingCents = financingInCents - financingOutCents;
+  const netChangeCents = netOperatingCents + netInvestingCents + netFinancingCents;
+  const closingCashCents = openingCashCents + netChangeCents;
+
+  return {
+    fromDate: params.fromDate || null,
+    toDate: params.toDate || null,
+    openingCashCents,
+    operatingInCents,
+    operatingOutCents,
+    netOperatingCents,
+    investingInCents,
+    investingOutCents,
+    netInvestingCents,
+    financingInCents,
+    financingOutCents,
+    netFinancingCents,
+    netChangeCents,
+    closingCashCents,
+    lines,
+  };
+}
+
+function agingBucket(dueDate: string, todayIso: string): 'current' | 'days1_30' | 'days31_60' | 'days61_90' | 'days90Plus' {
+  const due = new Date(`${dueDate}T00:00:00Z`).getTime();
+  const today = new Date(`${todayIso}T00:00:00Z`).getTime();
+  const diffDays = Math.floor((today - due) / (24 * 60 * 60 * 1000));
+  if (diffDays <= 0) return 'current';
+  if (diffDays <= 30) return 'days1_30';
+  if (diffDays <= 60) return 'days31_60';
+  if (diffDays <= 90) return 'days61_90';
+  return 'days90Plus';
+}
+
+export function buildAccountsReceivableReport(invoices: Invoice[], customers: Customer[], todayIso = new Date().toISOString().slice(0, 10)) {
+  const customerMap = new Map(customers.map((c) => [c.id, c]));
+  const buckets = { current: 0, days1_30: 0, days31_60: 0, days61_90: 0, days90Plus: 0 };
+
+  const openItems = invoices
+    .filter((inv) => {
