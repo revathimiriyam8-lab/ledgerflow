@@ -162,3 +162,85 @@ export function BillsVendorsView() {
             New Vendor
           </button>
           <button
+            type="button"
+            onClick={openNewBill}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Record Bill
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="px-4 py-3 text-sm text-[#8C2332] bg-[#FAF2F4] border border-[#E4BCC6] rounded-md">{error}</div>
+      )}
+
+      <div className="inline-flex items-center gap-1 p-1 bg-[#F2ECE1] rounded-md">
+        <button type="button" onClick={() => setTab('bills')} className={`px-4 py-1.5 text-xs font-medium rounded cursor-pointer ${tab === 'bills' ? 'bg-white text-[#1F1D1B]' : 'text-[#564F47]'}`}>
+          Bills ({bills.length})
+        </button>
+        <button type="button" onClick={() => setTab('vendors')} className={`px-4 py-1.5 text-xs font-medium rounded cursor-pointer ${tab === 'vendors' ? 'bg-white text-[#1F1D1B]' : 'text-[#564F47]'}`}>
+          Vendors ({vendors.length})
+        </button>
+      </div>
+
+      {tab === 'bills' ? (
+        <div className="bg-white border border-[#E7DFD0] rounded-lg overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-[#FAF7F2] border-b border-[#E7DFD0] text-left text-xs text-[#6F675E]">
+                  <th className="py-3 px-6 font-medium">Bill #</th>
+                  <th className="py-3 px-4 font-medium">Vendor</th>
+                  <th className="py-3 px-4 font-medium">Issue / Due</th>
+                  <th className="py-3 px-4 font-medium">Status</th>
+                  <th className="py-3 px-4 font-medium text-right">Total</th>
+                  <th className="py-3 px-4 font-medium text-right">Balance</th>
+                  <th className="py-3 px-6 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F2ECE1]">
+                {loading ? (
+                  <tr><td colSpan={7} className="py-10 text-center text-[#6F675E]">Loading bills...</td></tr>
+                ) : bills.length === 0 ? (
+                  <tr><td colSpan={7} className="py-10 text-center text-[#6F675E]">No vendor bills recorded.</td></tr>
+                ) : (
+                  bills.map((b) => {
+                    const v = vendorMap.get(b.vendorId);
+                    return (
+                      <tr key={b.id} className="hover:bg-[#FDFBF8]">
+                        <td className="py-3.5 px-6 font-mono text-xs font-medium text-[#6D1D2C] whitespace-nowrap">{b.billNumber}</td>
+                        <td className="py-3.5 px-4 font-medium text-[#1F1D1B]">{v?.company || v?.name || 'Vendor'}</td>
+                        <td className="py-3.5 px-4 font-mono text-xs text-[#564F47] whitespace-nowrap">
+                          {formatDate(b.issueDate, dateFmt)} · {formatDate(b.dueDate, dateFmt)}
+                        </td>
+                        <td className={`py-3.5 px-4 text-xs font-medium ${statusColorClass(b.status)}`}>{statusLabel(b.status)}</td>
+                        <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums">{formatMoney(b.totalCents, sym)}</td>
+                        <td className="py-3.5 px-4 text-right font-mono text-xs font-medium tabular-nums">{formatMoney(b.balanceDueCents, sym)}</td>
+                        <td className="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
+                          {b.balanceDueCents > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPayTarget(b);
+                                setPayDate('2026-12-20');
+                                setPayAmount(centsToInput(b.balanceDueCents));
+                                setPayAccountId(payAccounts[1]?.id || payAccounts[0]?.id || '');
+                                setPayRef('');
+                              }}
+                              className="text-xs text-[#215A3E] hover:underline cursor-pointer"
+                            >
+                              <CreditCard className="w-3.5 h-3.5 inline mr-1" />
+                              Pay
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={async () => { await apiRequest(`/api/bills/${b.id}`, { method: 'DELETE' }); await load(); }}
+                            className="text-xs text-[#564F47] hover:text-[#8C2332] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 inline" />
+                          </button>
+                        </td>
+                      </tr>
