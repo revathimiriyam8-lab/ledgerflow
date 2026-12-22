@@ -66,3 +66,71 @@ function resolveCollectionPath(key: CollectionKey): string {
 }
 
 export function readCollection<T>(key: CollectionKey): T[] {
+  const filePath = resolveCollectionPath(key);
+  if (!fs.existsSync(filePath)) {
+    return [];
+  }
+  const raw = fs.readFileSync(filePath, 'utf8').trim();
+  if (!raw) return [];
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) {
+    throw new Error(`Corrupted JSON collection: ${ALLOWLISTED_FILES[key]}`);
+  }
+  return parsed as T[];
+}
+
+export function writeCollection<T>(key: CollectionKey, items: T[]): void {
+  const filePath = resolveCollectionPath(key);
+  const dir = path.dirname(filePath);
+  const tmpPath = path.join(dir, `.${path.basename(filePath)}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`);
+  const payload = JSON.stringify(items, null, 2);
+  fs.writeFileSync(tmpPath, payload, { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpPath, filePath);
+}
+
+/** Convenience typed accessors */
+export const store = {
+  getUsers: () => readCollection<User>('users'),
+  saveUsers: (v: User[]) => writeCollection('users', v),
+
+  getSessions: () => readCollection<SessionRecord>('sessions'),
+  saveSessions: (v: SessionRecord[]) => writeCollection('sessions', v),
+
+  getAccounts: () => readCollection<Account>('accounts'),
+  saveAccounts: (v: Account[]) => writeCollection('accounts', v),
+
+  getJournalEntries: () => readCollection<JournalEntry>('journalEntries'),
+  saveJournalEntries: (v: JournalEntry[]) => writeCollection('journalEntries', v),
+
+  getTransactions: () => readCollection<TransactionRecord>('transactions'),
+  saveTransactions: (v: TransactionRecord[]) => writeCollection('transactions', v),
+
+  getCustomers: () => readCollection<Customer>('customers'),
+  saveCustomers: (v: Customer[]) => writeCollection('customers', v),
+
+  getVendors: () => readCollection<Vendor>('vendors'),
+  saveVendors: (v: Vendor[]) => writeCollection('vendors', v),
+
+  getInvoices: () => readCollection<Invoice>('invoices'),
+  saveInvoices: (v: Invoice[]) => writeCollection('invoices', v),
+
+  getBills: () => readCollection<Bill>('bills'),
+  saveBills: (v: Bill[]) => writeCollection('bills', v),
+
+  getBudgets: () => readCollection<Budget>('budgets'),
+  saveBudgets: (v: Budget[]) => writeCollection('budgets', v),
+
+  getSettings: () => readCollection<BusinessSettings>('settings'),
+  saveSettings: (v: BusinessSettings[]) => writeCollection('settings', v),
+};
+
+/** Safe local attachment storage with strict basename + path traversal check */
+const ALLOWED_ATTACHMENT_EXTS = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.csv', '.txt', '.json']);
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5MB
+
+export function saveAttachmentFile(params: {
+  workspaceId: string;
+  originalName: string;
+  contentBase64: string;
+  mimeType: string;
+}): { id: string; originalName: string; storedName: string; mimeType: string; sizeBytes: number; uploadedAt: string } {
