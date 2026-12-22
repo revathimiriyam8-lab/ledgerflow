@@ -246,3 +246,85 @@ export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & P
       workspaceId,
       name: 'Lucas Meyer',
       company: 'VectorSuite Cloud Systems',
+      email: 'billing@vectorsuite.example',
+      phone: '(800) 555-0199',
+      address: '901 Market St\nSan Francisco, CA 94103',
+      paymentTerms: 'Net 15',
+      taxId: 'CA-90122',
+      notes: 'Annual and monthly CAD rendering software seats.',
+      archived: false,
+      createdAt: '2026-07-05T10:00:00.000Z',
+      updatedAt: '2026-07-05T10:00:00.000Z',
+    },
+  ];
+
+  const journalEntries: JournalEntry[] = [];
+  const transactions: TransactionRecord[] = [];
+  const invoices: Invoice[] = [];
+  const bills: Bill[] = [];
+
+  const pushJE = (je: JournalEntry) => {
+    const check = validateJournalLines(je.lines, accounts);
+    if (!check.valid) {
+      throw new Error(`Seed journal validation failed (${je.entryNumber}): ${check.error}`);
+    }
+    journalEntries.push(je);
+  };
+
+  pushJE({
+    id: `${workspaceId}_je_opening`,
+    workspaceId,
+    entryNumber: 'JE-2026-0001',
+    date: '2026-07-01',
+    reference: 'CAP-2026-01',
+    description: 'Initial owner capital deposit and studio equipment contribution',
+    sourceType: 'manual',
+    status: 'posted',
+    lines: [
+      { accountId: byCode('1010'), description: 'Opening operating checking deposit', debitCents: 4800000, creditCents: 0 },
+      { accountId: byCode('1020'), description: 'Treasury reserve funding', debitCents: 2200000, creditCents: 0 },
+      { accountId: byCode('1500'), description: 'Drafting tables, displays, and lighting fixtures', debitCents: 1850000, creditCents: 0 },
+      { accountId: byCode('3000'), description: "Owner's equity contribution", debitCents: 0, creditCents: 8850000 },
+    ],
+    createdAt: '2026-07-01T09:00:00.000Z',
+    updatedAt: '2026-07-01T09:00:00.000Z',
+  });
+
+  const seedInvoice = (cfg: {
+    num: string;
+    custId: string;
+    custName: string;
+    issueDate: string;
+    dueDate: string;
+    status: Invoice['status'];
+    items: Array<{ desc: string; qty: string; rate: string; acctCode: string }>;
+    discountType?: 'percent' | 'fixed';
+    discountValue?: string;
+    taxRatePercent?: string;
+    payments?: Array<{ date: string; amount: string; method: 'ACH' | 'Bank Transfer' | 'Check'; ref: string }>;
+    notes?: string;
+  }) => {
+    const itemsWithAmounts = cfg.items.map((it, idx) => ({
+      id: `${workspaceId}_${cfg.num}_li_${idx + 1}`,
+      description: it.desc,
+      quantity: it.qty,
+      rateCents: parseMoneyToCents(it.rate),
+      amountCents: 0,
+      accountId: byCode(it.acctCode),
+    }));
+    const totals = calculateInvoiceTotals({
+      items: itemsWithAmounts,
+      discountType: cfg.discountType || 'percent',
+      discountValue: cfg.discountValue || '0',
+      taxRatePercent: cfg.taxRatePercent || '8.25',
+      paidCents: 0,
+    });
+    itemsWithAmounts.forEach((it, idx) => {
+      it.amountCents = totals.lineAmountsCents[idx];
+    });
+
+    const payments = (cfg.payments || []).map((p, idx) => ({
+      id: `${workspaceId}_${cfg.num}_pmt_${idx + 1}`,
+      date: p.date,
+      amountCents: parseMoneyToCents(p.amount),
+      paymentAccountId: byCode('1010'),
