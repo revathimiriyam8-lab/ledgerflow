@@ -493,3 +493,85 @@ export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & P
     ],
     discountType: 'fixed',
     discountValue: '350.00',
+    taxRatePercent: '8.25',
+  });
+
+  seedInvoice({
+    num: 'INV-2026-0007',
+    custId: customers[1].id,
+    custName: customers[1].company,
+    issueDate: '2026-12-06',
+    dueDate: '2027-01-05',
+    status: 'sent',
+    items: [
+      { desc: 'Second location schematic design retainer', qty: '1', rate: '12400.00', acctCode: '4000' },
+      { desc: 'Lighting plan revisions & photometric study', qty: '8', rate: '185.00', acctCode: '4000' },
+    ],
+    taxRatePercent: '0',
+  });
+
+  seedInvoice({
+    num: 'INV-2026-0008',
+    custId: customers[2].id,
+    custName: customers[2].company,
+    issueDate: '2026-12-18',
+    dueDate: '2027-01-17',
+    status: 'draft',
+    items: [
+      { desc: 'Seasonal pop-up fixture refresh & art sourcing', qty: '1', rate: '5600.00', acctCode: '4000' },
+    ],
+    taxRatePercent: '8.25',
+  });
+
+  const seedBill = (cfg: {
+    num: string;
+    vendorId: string;
+    vendorName: string;
+    issueDate: string;
+    dueDate: string;
+    status: Bill['status'];
+    items: Array<{ desc: string; qty: string; rate: string; acctCode: string }>;
+    taxRatePercent?: string;
+    payments?: Array<{ date: string; amount: string; method: 'ACH' | 'Bank Transfer' | 'Credit Card' | 'Check'; ref: string }>;
+    notes?: string;
+  }) => {
+    const itemsWithAmounts = cfg.items.map((it, idx) => {
+      const rateCents = parseMoneyToCents(it.rate);
+      const amountCents = Math.round(rateCents * Number(it.qty));
+      return {
+        id: `${workspaceId}_${cfg.num}_li_${idx + 1}`,
+        description: it.desc,
+        quantity: it.qty,
+        rateCents,
+        amountCents,
+        accountId: byCode(it.acctCode),
+      };
+    });
+    const subtotalCents = sumCents(itemsWithAmounts.map((i) => i.amountCents));
+    const taxCents = percentOfCents(subtotalCents, cfg.taxRatePercent || '0');
+    const totalCents = subtotalCents + taxCents;
+
+    const payments = (cfg.payments || []).map((p, idx) => ({
+      id: `${workspaceId}_${cfg.num}_pmt_${idx + 1}`,
+      date: p.date,
+      amountCents: parseMoneyToCents(p.amount),
+      paymentAccountId: p.method === 'Credit Card' ? byCode('2200') : byCode('1010'),
+      method: p.method,
+      reference: p.ref,
+      notes: 'Vendor bill payment recorded.',
+      journalEntryId: undefined as string | undefined,
+      createdAt: `${p.date}T16:00:00.000Z`,
+    }));
+
+    const paidCents = sumCents(payments.map((p) => p.amountCents));
+    const bill: Bill = {
+      id: `${workspaceId}_bill_${cfg.num.slice(-4)}`,
+      workspaceId,
+      billNumber: cfg.num,
+      vendorId: cfg.vendorId,
+      issueDate: cfg.issueDate,
+      dueDate: cfg.dueDate,
+      status: cfg.status,
+      items: itemsWithAmounts,
+      taxRatePercent: cfg.taxRatePercent || '0',
+      subtotalCents,
