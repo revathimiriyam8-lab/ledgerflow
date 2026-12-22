@@ -80,3 +80,85 @@ export function BillsVendorsView() {
     setItems([{ description: '', quantity: '1', rate: '', accountId: expAccounts[0]?.id || '' }]);
     setBillModal(true);
   };
+
+  const saveBill = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      await apiRequest('/api/bills', {
+        method: 'POST',
+        body: JSON.stringify({ vendorId, issueDate, dueDate, taxRatePercent, notes, items }),
+      });
+      setBillModal(false);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create bill.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const payBill = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!payTarget) return;
+    setSaving(true);
+    setError('');
+    try {
+      await apiRequest(`/api/bills/${payTarget.id}/payments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          date: payDate,
+          amount: payAmount,
+          paymentAccountId: payAccountId,
+          reference: payRef,
+        }),
+      });
+      setPayTarget(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to record bill payment.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveVendor = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      await apiRequest('/api/vendors', {
+        method: 'POST',
+        body: JSON.stringify({ name: vName, company: vCompany, email: vEmail, phone: vPhone, paymentTerms: vTerms, address: vAddress }),
+      });
+      setVendorModal(false);
+      setVName('');
+      setVCompany('');
+      setVEmail('');
+      setVPhone('');
+      setVAddress('');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save vendor.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-medium text-[#1F1D1B] tracking-tight">Bills &amp; Vendors</h1>
+          <p className="mt-1 text-sm text-[#564F47]">Track accounts payable, vendor profiles, due dates, and bill settlements.</p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setVendorModal(true)}
+            className="px-3.5 py-2 text-xs font-medium text-[#6D1D2C] bg-[#FAF2F4] border border-[#E4BCC6] rounded-md cursor-pointer"
+          >
+            New Vendor
+          </button>
+          <button
