@@ -47,3 +47,52 @@ export function formatDate(isoDate: string, format: 'YYYY-MM-DD' | 'MM/DD/YYYY' 
 }
 
 export function triggerDownload(url: string, fallbackName: string): void {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export function statusColorClass(status: string): string {
+  switch (status) {
+    case 'paid':
+    case 'reconciled':
+    case 'on_track':
+    case 'posted':
+    case 'cleared':
+      return 'text-[#215A3E]';
+    case 'overdue':
+    case 'exceeded':
+    case 'cancelled':
+    case 'void':
+      return 'text-[#8C2332]';
+    case 'pending':
+    case 'partial':
+    case 'approaching':
+    case 'sent':
+      return 'text-[#8A5311]';
+    default:
+      return 'text-[#564F47]';
+  }
+}
+
+export function statusLabel(status: string): string {
+  return status
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const idx = result.indexOf(',');
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Failed to read selected file'));
+    reader.readAsDataURL(file);
+  });
+}
