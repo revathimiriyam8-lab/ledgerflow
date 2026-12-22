@@ -575,3 +575,85 @@ export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & P
       items: itemsWithAmounts,
       taxRatePercent: cfg.taxRatePercent || '0',
       subtotalCents,
+      taxCents,
+      totalCents,
+      paidCents,
+      balanceDueCents: Math.max(0, totalCents - paidCents),
+      notes: cfg.notes || '',
+      payments,
+      createdAt: `${cfg.issueDate}T11:00:00.000Z`,
+      updatedAt: `${cfg.issueDate}T11:00:00.000Z`,
+    };
+
+    const je = buildBillJournalEntry({
+      workspaceId,
+      entryNumber: nextJournalEntryNumber(journalEntries, bill.issueDate),
+      bill,
+      accountsPayableId: byCode('2000'),
+      defaultExpenseId: byCode('5300'),
+      vendorName: cfg.vendorName,
+    });
+    pushJE(je);
+    bill.journalEntryId = je.id;
+
+    for (const p of bill.payments) {
+      const pJe: JournalEntry = {
+        id: `${workspaceId}_je_${p.id}`,
+        workspaceId,
+        entryNumber: nextJournalEntryNumber(journalEntries, p.date),
+        date: p.date,
+        reference: p.reference,
+        description: `Bill payment — ${bill.billNumber} (${cfg.vendorName})`,
+        sourceType: 'bill_payment',
+        sourceId: bill.id,
+        status: 'posted',
+        lines: [
+          { accountId: byCode('2000'), description: `AP settlement ${bill.billNumber}`, debitCents: p.amountCents, creditCents: 0 },
+          { accountId: p.paymentAccountId, description: `Payment ${p.reference}`, debitCents: 0, creditCents: p.amountCents },
+        ],
+        createdAt: p.createdAt,
+        updatedAt: p.createdAt,
+      };
+      pushJE(pJe);
+      p.journalEntryId = pJe.id;
+    }
+
+    bills.push(bill);
+  };
+
+  seedBill({
+    num: 'BILL-2026-0001',
+    vendorId: vendors[1].id,
+    vendorName: vendors[1].company,
+    issueDate: '2026-07-01',
+    dueDate: '2026-07-10',
+    status: 'paid',
+    items: [{ desc: 'July studio rent & common utilities', qty: '1', rate: '3800.00', acctCode: '5100' }],
+    payments: [{ date: '2026-07-03', amount: '3800.00', method: 'ACH', ref: 'RENT-07' }],
+  });
+
+  seedBill({
+    num: 'BILL-2026-0002',
+    vendorId: vendors[0].id,
+    vendorName: vendors[0].company,
+    issueDate: '2026-08-14',
+    dueDate: '2026-09-13',
+    status: 'paid',
+    items: [{ desc: 'Custom white oak material mockups', qty: '1', rate: '2450.00', acctCode: '5300' }],
+    taxRatePercent: '4.00',
+    payments: [{ date: '2026-09-02', amount: '2548.00', method: 'Bank Transfer', ref: 'WT-5510' }],
+  });
+
+  seedBill({
+    num: 'BILL-2026-0003',
+    vendorId: vendors[2].id,
+    vendorName: vendors[2].company,
+    issueDate: '2026-09-22',
+    dueDate: '2026-10-07',
+    status: 'paid',
+    items: [{ desc: 'Completed cafe editorial shoot & print proofs', qty: '1', rate: '1850.00', acctCode: '5400' }],
+    payments: [{ date: '2026-10-04', amount: '1850.00', method: 'Check', ref: 'CHK-2019' }],
+  });
+
+  seedBill({
+    num: 'BILL-2026-0004',
