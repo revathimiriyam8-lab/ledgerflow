@@ -513,3 +513,77 @@ export function buildBudgetComparisons(params: {
     const acct = accountMap.get(budget.accountId);
     let actualCents = 0;
 
+    for (const entry of posted) {
+      if (!inDateRange(entry.date, from, to)) continue;
+      for (const line of entry.lines) {
+        if (line.accountId !== budget.accountId) continue;
+        actualCents += line.debitCents - line.creditCents;
+      }
+    }
+
+    const remainingCents = budget.plannedCents - actualCents;
+    const utilizationPercent =
+      budget.plannedCents > 0 ? Number(((actualCents / budget.plannedCents) * 100).toFixed(1)) : 0;
+
+    let alertState: 'on_track' | 'approaching' | 'exceeded' = 'on_track';
+    if (actualCents > budget.plannedCents) {
+      alertState = 'exceeded';
+    } else if (utilizationPercent >= budget.alertThresholdPercent) {
+      alertState = 'approaching';
+    }
+
+    return {
+      ...budget,
+      accountName: acct?.name || 'Unknown Account',
+      accountCode: acct?.code || '',
+      fromDate: from,
+      toDate: to,
+      actualCents,
+      remainingCents,
+      utilizationPercent,
+      alertState,
+    };
+  });
+}
+
+export function buildDashboardSummary(params: {
+  accounts: Account[];
+  entries: JournalEntry[];
+  transactions: TransactionRecord[];
+  invoices: Invoice[];
+  bills: Bill[];
+  budgets: Budget[];
+  todayIso?: string;
+}) {
+  const todayIso = params.todayIso || new Date().toISOString().slice(0, 10);
+  const accountMap = new Map(params.accounts.map((a) => [a.id, a]));
+  const posted = params.entries.filter((e) => e.status === 'posted');
+
+  const pnl = buildProfitAndLoss({ accounts: params.accounts, entries: params.entries });
+  const cashFlow = buildCashFlowReport({ accounts: params.accounts, entries: params.entries });
+
+  const monthlyMap = new Map<
+    string,
+    { month: string; label: string; revenueCents: number; expenseCents: number; cashInCents: number; cashOutCents: number }
+  >();
+
+  const cashIds = new Set(params.accounts.filter((a) => a.isCashAccount).map((a) => a.id));
+
+  for (const entry of posted) {
+    const ym = entry.date.slice(0, 7);
+    const bucket = monthlyMap.get(ym) || {
+      month: ym,
+      label: monthLabel(ym),
+      revenueCents: 0,
+      expenseCents: 0,
+      cashInCents: 0,
+      cashOutCents: 0,
+    };
+
+    for (const line of entry.lines) {
+      const acct = accountMap.get(line.accountId);
+      if (!acct) continue;
+      if (acct.category === 'Revenue') {
+        bucket.revenueCents += line.creditCents - line.debitCents;
+      } else if (acct.category === 'Expenses') {
+        bucket.expenseCents += line.debitCents - line.creditCents;
