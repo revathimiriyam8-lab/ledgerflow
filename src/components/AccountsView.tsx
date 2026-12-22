@@ -292,3 +292,76 @@ export function AccountsView() {
                     placeholder="Office Insurance"
                     className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Category</label>
+                  <select
+                    disabled={Boolean(editing?.isSystem)}
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as AccountCategory)}
+                    className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8] disabled:bg-[#F2ECE1]"
+                  >
+                    {(['Assets', 'Liabilities', 'Equity', 'Revenue', 'Expenses'] as AccountCategory[]).map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Subtype</label>
+                  <input
+                    value={subtype}
+                    onChange={(e) => setSubtype(e.target.value)}
+                    placeholder="Operating Expense"
+                    className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#3B3630] mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]"
+                />
+              </div>
+
+              {category === 'Assets' && (
+                <label className="flex items-center gap-2 text-xs text-[#564F47] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isCashAccount}
+                    onChange={(e) => setIsCashAccount(e.target.checked)}
+                    className="accent-[#6D1D2C]"
+                  />
+                  Treat as a cash / bank account in Cash Flow reporting
+                </label>
+              )}
+
+              <div className="pt-2 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 text-sm font-medium text-[#3B3630] border border-[#D8CCB7] rounded-md hover:bg-[#F2ECE1] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md disabled:opacity-60 cursor-pointer"
+                >
+                  {saving ? 'Saving...' : 'Save Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
