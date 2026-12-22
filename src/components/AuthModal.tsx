@@ -144,3 +144,75 @@ export function AuthModal({ initialMode, onBack, onAuthenticated }: AuthModalPro
               </label>
               <input
                 id="auth-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@company.local"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8] focus:border-[#6D1D2C] outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="auth-password" className="block text-xs font-medium text-[#3B3630] mb-1.5">
+                Password
+              </label>
+              <input
+                id="auth-password"
+                type="password"
+                required
+                minLength={mode === 'register' ? 8 : 1}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter password'}
+                className="w-full px-3.5 py-2.5 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8] focus:border-[#6D1D2C] outline-none"
+              />
+            </div>
+
+            {mode === 'register' && (
+              <label className="flex items-start gap-2.5 pt-1 text-xs text-[#564F47] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeSampleData}
+                  onChange={(e) => setIncludeSampleData(e.target.checked)}
+                  className="mt-0.5 accent-[#6D1D2C]"
+                />
+                <span>Populate my workspace with 6 months of realistic sample accounting records (recommended for exploring reports).</span>
+              </label>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] disabled:opacity-60 rounded-md transition-colors cursor-pointer"
+            >
+              {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Workspace'}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-[#E7DFD0]">
+            <div className="flex items-start gap-2.5 text-xs text-[#564F47] mb-3">
+              <Info className="w-4 h-4 text-[#937233] mt-0.5 shrink-0" />
+              <div>
+                <p className="font-medium text-[#1F1D1B]">Local Demonstration Workspace</p>
+                <p className="mt-0.5">
+                  Accounts are stored in local JSON files with hashed passwords for demonstration purposes only.
+                </p>
+                <p className="mt-1.5 font-mono text-[11px] text-[#3B3630]">
+                  demo@ledgerflow.local · LedgerFlow!Demo2026
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={fillDemo}
+              className="w-full py-2 text-xs font-medium text-[#6D1D2C] border border-[#E4BCC6] bg-[#FAF2F4] hover:bg-[#F3E0E5] rounded-md transition-colors cursor-pointer"
+            >
+              Fill Demonstration Credentials
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
