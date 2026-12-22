@@ -145,3 +145,77 @@ export function AccountsView() {
       )}
 
       {/* Filter Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F2ECE1] rounded-md">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                categoryFilter === cat
+                  ? 'bg-white text-[#1F1D1B]'
+                  : 'text-[#564F47] hover:text-[#1F1D1B]'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search code or name..."
+            className="px-3.5 py-2 text-sm bg-white border border-[#D8CCB7] rounded-md w-full sm:w-56 focus:border-[#6D1D2C] outline-none"
+          />
+          <label className="inline-flex items-center gap-2 text-xs text-[#564F47] whitespace-nowrap shrink-0 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(e) => setShowArchived(e.target.checked)}
+              className="accent-[#6D1D2C]"
+            />
+            Show archived
+          </label>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white border border-[#E7DFD0] rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-[#FAF7F2] border-b border-[#E7DFD0] text-left text-xs text-[#6F675E]">
+                <th className="py-3 px-6 font-medium">Code</th>
+                <th className="py-3 px-4 font-medium">Account Name</th>
+                <th className="py-3 px-4 font-medium">Category</th>
+                <th className="py-3 px-4 font-medium">Subtype</th>
+                <th className="py-3 px-4 font-medium text-right">Balance</th>
+                <th className="py-3 px-6 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F2ECE1]">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-[#6F675E]">Loading accounts...</td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-[#6F675E]">No accounts match the current filter.</td>
+                </tr>
+              ) : (
+                filtered.map((acct) => (
+                  <tr key={acct.id} className={`hover:bg-[#FDFBF8] ${acct.archived ? 'opacity-60' : ''}`}>
+                    <td className="py-3.5 px-6 font-mono text-xs text-[#564F47] whitespace-nowrap">{acct.code}</td>
+                    <td className="py-3.5 px-4">
+                      <p className="font-medium text-[#1F1D1B]">
+                        {acct.name}
+                        {acct.archived ? ' (Archived)' : ''}
+                      </p>
+                      {acct.description && (
+                        <p className="text-xs text-[#6F675E] mt-0.5 max-w-md truncate">{acct.description}</p>
+                      )}
+                    </td>
