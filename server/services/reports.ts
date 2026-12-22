@@ -366,3 +366,77 @@ export function buildAccountsReceivableReport(invoices: Invoice[], customers: Cu
 
   const openItems = invoices
     .filter((inv) => {
+      const status = resolveInvoiceStatus(inv, todayIso);
+      return status !== 'draft' && status !== 'cancelled' && status !== 'paid' && inv.balanceDueCents > 0;
+    })
+    .map((inv) => {
+      const bucket = agingBucket(inv.dueDate, todayIso);
+      buckets[bucket] += inv.balanceDueCents;
+      const cust = customerMap.get(inv.customerId);
+      const due = new Date(`${inv.dueDate}T00:00:00Z`).getTime();
+      const today = new Date(`${todayIso}T00:00:00Z`).getTime();
+      const daysPastDue = Math.max(0, Math.floor((today - due) / (24 * 60 * 60 * 1000)));
+      return {
+        id: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        customerName: cust ? `${cust.company || cust.name}` : 'Unknown Customer',
+        issueDate: inv.issueDate,
+        dueDate: inv.dueDate,
+        totalCents: inv.totalCents,
+        paidCents: inv.paidCents,
+        balanceDueCents: inv.balanceDueCents,
+        daysPastDue,
+        bucket,
+      };
+    })
+    .sort((a, b) => b.daysPastDue - a.daysPastDue);
+
+  return {
+    asOfDate: todayIso,
+    totalReceivableCents: sumCents(openItems.map((i) => i.balanceDueCents)),
+    buckets,
+    items: openItems,
+  };
+}
+
+export function buildAccountsPayableReport(bills: Bill[], vendors: Vendor[], todayIso = new Date().toISOString().slice(0, 10)) {
+  const vendorMap = new Map(vendors.map((v) => [v.id, v]));
+  const buckets = { current: 0, days1_30: 0, days31_60: 0, days61_90: 0, days90Plus: 0 };
+
+  const openItems = bills
+    .filter((bill) => {
+      const status = resolveBillStatus(bill, todayIso);
+      return status !== 'draft' && status !== 'cancelled' && status !== 'paid' && bill.balanceDueCents > 0;
+    })
+    .map((bill) => {
+      const bucket = agingBucket(bill.dueDate, todayIso);
+      buckets[bucket] += bill.balanceDueCents;
+      const vendor = vendorMap.get(bill.vendorId);
+      const due = new Date(`${bill.dueDate}T00:00:00Z`).getTime();
+      const today = new Date(`${todayIso}T00:00:00Z`).getTime();
+      const daysPastDue = Math.max(0, Math.floor((today - due) / (24 * 60 * 60 * 1000)));
+      return {
+        id: bill.id,
+        billNumber: bill.billNumber,
+        vendorName: vendor ? `${vendor.company || vendor.name}` : 'Unknown Vendor',
+        issueDate: bill.issueDate,
+        dueDate: bill.dueDate,
+        totalCents: bill.totalCents,
+        paidCents: bill.paidCents,
+        balanceDueCents: bill.balanceDueCents,
+        daysPastDue,
+        bucket,
+      };
+    })
+    .sort((a, b) => b.daysPastDue - a.daysPastDue);
+
+  return {
+    asOfDate: todayIso,
+    totalPayableCents: sumCents(openItems.map((i) => i.balanceDueCents)),
+    buckets,
+    items: openItems,
+  };
+}
+
+export function buildTaxSummary(params: {
+  invoices: Invoice[];
