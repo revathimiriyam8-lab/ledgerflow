@@ -822,3 +822,85 @@ export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & P
       category: 'Materials & Samples',
       periodType: 'monthly',
       periodKey: '2026-12',
+      plannedCents: 380000,
+      alertThresholdPercent: 80,
+      notes: 'Millwork prototypes pushed this category slightly over target.',
+      createdAt: '2026-12-01T09:00:00.000Z',
+      updatedAt: '2026-12-01T09:00:00.000Z',
+    },
+    {
+      id: `${workspaceId}_bud_4`,
+      workspaceId,
+      name: 'Q4 Software & Cloud Tools',
+      accountId: byCode('5200'),
+      category: 'Software & Subscriptions',
+      periodType: 'quarterly',
+      periodKey: '2026-Q4',
+      plannedCents: 180000,
+      alertThresholdPercent: 85,
+      notes: 'CAD seat renewals and render packs.',
+      createdAt: '2026-10-01T09:00:00.000Z',
+      updatedAt: '2026-10-01T09:00:00.000Z',
+    },
+    {
+      id: `${workspaceId}_bud_5`,
+      workspaceId,
+      name: 'Annual Travel & Site Visits',
+      accountId: byCode('5500'),
+      category: 'Travel & Site Visits',
+      periodType: 'yearly',
+      periodKey: '2026',
+      plannedCents: 250000,
+      alertThresholdPercent: 80,
+      notes: 'Seattle and San Francisco site visits.',
+      createdAt: '2026-07-01T09:00:00.000Z',
+      updatedAt: '2026-07-01T09:00:00.000Z',
+    },
+    {
+      id: `${workspaceId}_bud_6`,
+      workspaceId,
+      name: 'Annual Marketing & Print',
+      accountId: byCode('5400'),
+      category: 'Marketing & Hospitality',
+      periodType: 'yearly',
+      periodKey: '2026',
+      plannedCents: 500000,
+      alertThresholdPercent: 80,
+      notes: 'Photography shoots and monograph print runs.',
+      createdAt: '2026-07-01T09:00:00.000Z',
+      updatedAt: '2026-07-01T09:00:00.000Z',
+    },
+  ];
+
+  store.saveAccounts([...store.getAccounts().filter((x) => x.workspaceId !== workspaceId), ...accounts]);
+  store.saveJournalEntries([...store.getJournalEntries().filter((x) => x.workspaceId !== workspaceId), ...journalEntries]);
+  store.saveTransactions([...store.getTransactions().filter((x) => x.workspaceId !== workspaceId), ...transactions]);
+  store.saveCustomers([...store.getCustomers().filter((x) => x.workspaceId !== workspaceId), ...customers]);
+  store.saveVendors([...store.getVendors().filter((x) => x.workspaceId !== workspaceId), ...vendors]);
+  store.saveInvoices([...store.getInvoices().filter((x) => x.workspaceId !== workspaceId), ...invoices]);
+  store.saveBills([...store.getBills().filter((x) => x.workspaceId !== workspaceId), ...bills]);
+  store.saveBudgets([...store.getBudgets().filter((x) => x.workspaceId !== workspaceId), ...budgets]);
+  store.saveSettings([...store.getSettings().filter((x) => x.workspaceId !== workspaceId), settings]);
+}
+
+export function ensureDemoSeeded(): void {
+  const users = store.getUsers();
+  const demoExists = users.some((u) => u.email === DEMO_EMAIL);
+  if (!demoExists) {
+    const demoUser: User = {
+      id: 'usr_demo_owner',
+      name: 'Clara Alder',
+      email: DEMO_EMAIL,
+      passwordHash: hashPassword(DEMO_PASSWORD),
+      role: 'owner',
+      workspaceId: DEMO_WORKSPACE_ID,
+      createdAt: '2026-07-01T09:00:00.000Z',
+    };
+    store.saveUsers([...users, demoUser]);
+  }
+
+  const demoAccounts = store.getAccounts().filter((a) => a.workspaceId === DEMO_WORKSPACE_ID);
+  if (demoAccounts.length === 0) {
+    seedWorkspaceData(DEMO_WORKSPACE_ID, 'Alder & Pine Studio');
+  }
+}
