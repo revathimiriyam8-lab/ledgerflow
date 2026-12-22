@@ -440,3 +440,76 @@ export function buildAccountsPayableReport(bills: Bill[], vendors: Vendor[], tod
 
 export function buildTaxSummary(params: {
   invoices: Invoice[];
+  bills: Bill[];
+  fromDate?: string;
+  toDate?: string;
+}) {
+  const validInvoices = params.invoices.filter(
+    (inv) =>
+      inv.status !== 'draft' &&
+      inv.status !== 'cancelled' &&
+      inDateRange(inv.issueDate, params.fromDate, params.toDate)
+  );
+  const validBills = params.bills.filter(
+    (bill) =>
+      bill.status !== 'draft' &&
+      bill.status !== 'cancelled' &&
+      inDateRange(bill.issueDate, params.fromDate, params.toDate)
+  );
+
+  const taxableSalesCents = sumCents(validInvoices.map((i) => i.taxableCents));
+  const taxCollectedCents = sumCents(validInvoices.map((i) => i.taxCents));
+  const taxablePurchasesCents = sumCents(validBills.map((b) => b.subtotalCents));
+  const taxPaidOnBillsCents = sumCents(validBills.map((b) => b.taxCents));
+
+  return {
+    fromDate: params.fromDate || null,
+    toDate: params.toDate || null,
+    invoiceCount: validInvoices.length,
+    billCount: validBills.length,
+    taxableSalesCents,
+    taxCollectedCents,
+    taxablePurchasesCents,
+    taxPaidOnBillsCents,
+    netTaxLiabilityCents: taxCollectedCents - taxPaidOnBillsCents,
+  };
+}
+
+function budgetDateWindow(budget: Budget): { from: string; to: string } {
+  if (budget.periodType === 'monthly') {
+    const [y, m] = budget.periodKey.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return {
+      from: `${y}-${String(m).padStart(2, '0')}-01`,
+      to: `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+    };
+  }
+  if (budget.periodType === 'quarterly') {
+    const [yStr, qStr] = budget.periodKey.split('-Q');
+    const y = Number(yStr);
+    const q = Number(qStr);
+    const startMonth = (q - 1) * 3 + 1;
+    const endMonth = startMonth + 2;
+    const lastDay = new Date(Date.UTC(y, endMonth, 0)).getUTCDate();
+    return {
+      from: `${y}-${String(startMonth).padStart(2, '0')}-01`,
+      to: `${y}-${String(endMonth).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+    };
+  }
+  const y = Number(budget.periodKey);
+  return { from: `${y}-01-01`, to: `${y}-12-31` };
+}
+
+export function buildBudgetComparisons(params: {
+  budgets: Budget[];
+  accounts: Account[];
+  entries: JournalEntry[];
+}) {
+  const accountMap = new Map(params.accounts.map((a) => [a.id, a]));
+  const posted = params.entries.filter((e) => e.status === 'posted');
+
+  return params.budgets.map((budget) => {
+    const { from, to } = budgetDateWindow(budget);
+    const acct = accountMap.get(budget.accountId);
+    let actualCents = 0;
+
