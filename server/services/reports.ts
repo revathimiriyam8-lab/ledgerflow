@@ -219,3 +219,77 @@ export function buildGeneralLedger(params: {
             entryId: entry.id,
             entryNumber: entry.entryNumber,
             date: entry.date,
+            reference: entry.reference,
+            description: line.description || entry.description,
+            debitCents: line.debitCents,
+            creditCents: line.creditCents,
+            runningBalanceCents,
+          });
+        }
+      }
+
+      return {
+        accountId: acct.id,
+        code: acct.code,
+        name: acct.name,
+        category: acct.category,
+        openingBalanceCents,
+        closingBalanceCents: runningBalanceCents,
+        movements,
+      };
+    })
+    .filter((l) => l.movements.length > 0 || l.openingBalanceCents !== 0 || Boolean(params.accountId));
+
+  return {
+    fromDate: params.fromDate || null,
+    toDate: params.toDate || null,
+    ledgers,
+  };
+}
+
+export function buildCashFlowReport(params: {
+  accounts: Account[];
+  entries: JournalEntry[];
+  fromDate?: string;
+  toDate?: string;
+}) {
+  const cashAccountIds = new Set(params.accounts.filter((a) => a.isCashAccount).map((a) => a.id));
+  const accountMap = new Map(params.accounts.map((a) => [a.id, a]));
+
+  const posted = params.entries
+    .filter((e) => e.status === 'posted')
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  let openingCashCents = 0;
+  let operatingInCents = 0;
+  let operatingOutCents = 0;
+  let investingInCents = 0;
+  let investingOutCents = 0;
+  let financingInCents = 0;
+  let financingOutCents = 0;
+
+  const lines: Array<{
+    date: string;
+    entryNumber: string;
+    description: string;
+    section: 'Operating' | 'Investing' | 'Financing';
+    amountCents: number;
+  }> = [];
+
+  for (const entry of posted) {
+    const cashLines = entry.lines.filter((l) => cashAccountIds.has(l.accountId));
+    if (cashLines.length === 0) continue;
+    const netCashChange = sumCents(cashLines.map((l) => l.debitCents - l.creditCents));
+    if (netCashChange === 0) continue;
+
+    if (params.fromDate && entry.date < params.fromDate) {
+      openingCashCents += netCashChange;
+      continue;
+    }
+    if (params.toDate && entry.date > params.toDate) continue;
+
+    const counterLines = entry.lines.filter((l) => !cashAccountIds.has(l.accountId));
+    let section: 'Operating' | 'Investing' | 'Financing' = 'Operating';
+    for (const cl of counterLines) {
+      const acct = accountMap.get(cl.accountId);
