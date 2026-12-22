@@ -740,3 +740,85 @@ export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & P
       accountId: tx.accountId,
       paymentAccountId: tx.paymentAccountId,
       amountCents,
+      reference: cfg.ref,
+      description: `${cfg.partyName} — ${cfg.category}`,
+    });
+    pushJE(je);
+    tx.journalEntryId = je.id;
+    transactions.push(tx);
+  };
+
+  seedTx({ date: '2026-07-15', type: 'expense', acctCode: '5000', category: 'Payroll & Contractors', partyName: 'Studio Drafting Team', amount: '4200.00', method: 'ACH', ref: 'PAY-2026-07' });
+  seedTx({ date: '2026-07-22', type: 'income', acctCode: '4000', category: 'Design Advisory', partyName: 'Bespoke Home Consultation', amount: '1950.00', method: 'Bank Transfer', ref: 'CON-0722' });
+  seedTx({ date: '2026-08-01', type: 'expense', acctCode: '5100', category: 'Studio Rent & Utilities', partyName: 'Pearl District Properties', amount: '3800.00', method: 'ACH', ref: 'RENT-08' });
+  seedTx({ date: '2026-08-15', type: 'expense', acctCode: '5000', category: 'Payroll & Contractors', partyName: 'Studio Drafting Team', amount: '4400.00', method: 'ACH', ref: 'PAY-2026-08' });
+  seedTx({ date: '2026-08-19', type: 'expense', acctCode: '5500', category: 'Travel & Site Visits', partyName: 'Seattle Site Visit Travel', amount: '640.00', method: 'Credit Card', ref: 'TRV-0819' });
+  seedTx({ date: '2026-09-01', type: 'expense', acctCode: '5100', category: 'Studio Rent & Utilities', partyName: 'Pearl District Properties', amount: '3800.00', method: 'ACH', ref: 'RENT-09' });
+  seedTx({ date: '2026-09-15', type: 'expense', acctCode: '5000', category: 'Payroll & Contractors', partyName: 'Studio Drafting Team', amount: '4650.00', method: 'ACH', ref: 'PAY-2026-09' });
+  seedTx({ date: '2026-09-25', type: 'income', acctCode: '4100', category: 'Procurement Fees', partyName: 'Trade Showroom Referral Fee', amount: '2400.00', method: 'Check', ref: 'REF-0925' });
+  seedTx({ date: '2026-10-01', type: 'expense', acctCode: '5100', category: 'Studio Rent & Utilities', partyName: 'Pearl District Properties', amount: '3800.00', method: 'ACH', ref: 'RENT-10' });
+  seedTx({ date: '2026-10-15', type: 'expense', acctCode: '5000', category: 'Payroll & Contractors', partyName: 'Studio Drafting Team', amount: '4850.00', method: 'ACH', ref: 'PAY-2026-10' });
+  seedTx({ date: '2026-10-20', type: 'expense', acctCode: '5200', category: 'Software & Subscriptions', partyName: 'Cloud Storage & Email Suite', amount: '310.00', method: 'Credit Card', ref: 'SW-1020' });
+  seedTx({ date: '2026-11-01', type: 'expense', acctCode: '5100', category: 'Studio Rent & Utilities', partyName: 'Pearl District Properties', amount: '3800.00', method: 'ACH', ref: 'RENT-11' });
+  seedTx({ date: '2026-11-15', type: 'expense', acctCode: '5000', category: 'Payroll & Contractors', partyName: 'Studio Drafting Team', amount: '4900.00', method: 'ACH', ref: 'PAY-2026-11' });
+  seedTx({ date: '2026-11-24', type: 'expense', acctCode: '5400', category: 'Marketing & Hospitality', partyName: 'Autumn Client Monograph Print Run', amount: '1420.00', method: 'Credit Card', ref: 'MKT-1124' });
+  seedTx({ date: '2026-12-03', type: 'income', acctCode: '4000', category: 'Design Advisory', partyName: 'Initial Feasibility Workshop', amount: '3200.00', method: 'Bank Transfer', ref: 'WKS-1203', status: 'cleared' });
+  seedTx({ date: '2026-12-09', type: 'expense', acctCode: '5500', category: 'Travel & Site Visits', partyName: 'San Francisco Residence Walkthrough', amount: '1180.00', method: 'Credit Card', ref: 'TRV-1209', status: 'cleared' });
+  seedTx({ date: '2026-12-12', type: 'expense', acctCode: '5200', category: 'Software & Subscriptions', partyName: 'VectorSuite Add-On Render Pack', amount: '490.00', method: 'Credit Card', ref: 'SW-1212', status: 'pending' });
+  seedTx({ date: '2026-12-15', type: 'expense', acctCode: '5000', category: 'Payroll & Contractors', partyName: 'Studio Drafting Team', amount: '5100.00', method: 'ACH', ref: 'PAY-2026-12', status: 'cleared' });
+  seedTx({ date: '2026-12-17', type: 'expense', acctCode: '5300', category: 'Materials & Samples', partyName: 'Artisan Tile Express Courier', amount: '620.00', method: 'Cash', paymentCode: '1000', ref: 'MAT-1217', status: 'cleared' });
+
+  pushJE({
+    id: `${workspaceId}_je_draw_1`,
+    workspaceId,
+    entryNumber: nextJournalEntryNumber(journalEntries, '2026-11-30'),
+    date: '2026-11-30',
+    reference: 'DRAW-2026-Q4',
+    description: 'Q4 owner distribution draw',
+    sourceType: 'manual',
+    status: 'posted',
+    lines: [
+      { accountId: byCode('3100'), description: "Owner's draw", debitCents: 600000, creditCents: 0 },
+      { accountId: byCode('1010'), description: 'Disbursement from operating checking', debitCents: 0, creditCents: 600000 },
+    ],
+    createdAt: '2026-11-30T17:00:00.000Z',
+    updatedAt: '2026-11-30T17:00:00.000Z',
+  });
+
+  const budgets: Budget[] = [
+    {
+      id: `${workspaceId}_bud_1`,
+      workspaceId,
+      name: 'December Studio Payroll',
+      accountId: byCode('5000'),
+      category: 'Payroll & Contractors',
+      periodType: 'monthly',
+      periodKey: '2026-12',
+      plannedCents: 560000,
+      alertThresholdPercent: 85,
+      notes: 'Includes year-end freelance drafting support.',
+      createdAt: '2026-12-01T09:00:00.000Z',
+      updatedAt: '2026-12-01T09:00:00.000Z',
+    },
+    {
+      id: `${workspaceId}_bud_2`,
+      workspaceId,
+      name: 'December Rent & Utilities',
+      accountId: byCode('5100'),
+      category: 'Studio Rent & Utilities',
+      periodType: 'monthly',
+      periodKey: '2026-12',
+      plannedCents: 400000,
+      alertThresholdPercent: 90,
+      notes: 'Fixed Pearl District studio lease.',
+      createdAt: '2026-12-01T09:00:00.000Z',
+      updatedAt: '2026-12-01T09:00:00.000Z',
+    },
+    {
+      id: `${workspaceId}_bud_3`,
+      workspaceId,
+      name: 'December Materials & Samples',
+      accountId: byCode('5300'),
+      category: 'Materials & Samples',
+      periodType: 'monthly',
+      periodKey: '2026-12',
