@@ -410,3 +410,86 @@ export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & P
     dueDate: '2026-08-07',
     status: 'paid',
     items: [
+      { desc: 'Lobby concept architecture & material board', qty: '1', rate: '11200.00', acctCode: '4000' },
+      { desc: 'Acoustic paneling & lighting specification', qty: '16', rate: '185.00', acctCode: '4000' },
+    ],
+    taxRatePercent: '0',
+    payments: [{ date: '2026-07-29', amount: '14160.00', method: 'ACH', ref: 'ACH-77019' }],
+  });
+
+  seedInvoice({
+    num: 'INV-2026-0002',
+    custId: customers[1].id,
+    custName: customers[1].company,
+    issueDate: '2026-08-05',
+    dueDate: '2026-09-04',
+    status: 'paid',
+    items: [
+      { desc: 'Espresso bar spatial layout & millwork drawings', qty: '1', rate: '9800.00', acctCode: '4000' },
+      { desc: 'Custom walnut seating procurement fee', qty: '1', rate: '3400.00', acctCode: '4100' },
+    ],
+    discountType: 'percent',
+    discountValue: '5',
+    taxRatePercent: '8.25',
+    payments: [{ date: '2026-08-28', amount: '13574.55', method: 'Bank Transfer', ref: 'WT-88210' }],
+  });
+
+  seedInvoice({
+    num: 'INV-2026-0003',
+    custId: customers[2].id,
+    custName: customers[2].company,
+    issueDate: '2026-09-12',
+    dueDate: '2026-10-12',
+    status: 'paid',
+    items: [
+      { desc: 'Retail display fixture design & prototype review', qty: '24', rate: '190.00', acctCode: '4000' },
+      { desc: 'Travertine plinth curation & vendor management', qty: '1', rate: '4200.00', acctCode: '4100' },
+    ],
+    taxRatePercent: '8.25',
+    payments: [{ date: '2026-10-08', amount: '9482.70', method: 'ACH', ref: 'ACH-91402' }],
+  });
+
+  seedInvoice({
+    num: 'INV-2026-0004',
+    custId: customers[0].id,
+    custName: customers[0].company,
+    issueDate: '2026-10-04',
+    dueDate: '2026-11-03',
+    status: 'paid',
+    items: [
+      { desc: 'Guest suite renovation package (Phase 2)', qty: '1', rate: '16500.00', acctCode: '4000' },
+      { desc: 'Site supervision & vendor walkthroughs', qty: '12', rate: '210.00', acctCode: '4000' },
+    ],
+    taxRatePercent: '0',
+    payments: [{ date: '2026-10-30', amount: '19020.00', method: 'Check', ref: 'CHK-4419' }],
+  });
+
+  seedInvoice({
+    num: 'INV-2026-0005',
+    custId: customers[3].id,
+    custName: customers[3].company,
+    issueDate: '2026-10-28',
+    dueDate: '2026-11-27',
+    status: 'overdue',
+    items: [
+      { desc: 'Reception lounge acoustic redesign', qty: '1', rate: '7400.00', acctCode: '4000' },
+      { desc: 'Upholstery & task lighting procurement', qty: '1', rate: '2800.00', acctCode: '4100' },
+    ],
+    taxRatePercent: '8.25',
+    payments: [{ date: '2026-11-12', amount: '3500.00', method: 'ACH', ref: 'ACH-99301' }],
+    notes: 'Partial deposit received; remaining balance overdue.',
+  });
+
+  seedInvoice({
+    num: 'INV-2026-0006',
+    custId: customers[4].id,
+    custName: customers[4].company,
+    issueDate: '2026-11-18',
+    dueDate: '2026-12-18',
+    status: 'overdue',
+    items: [
+      { desc: 'Primary living room custom furniture curation', qty: '1', rate: '8600.00', acctCode: '4100' },
+      { desc: 'Interior styling & installation coordination', qty: '10', rate: '195.00', acctCode: '4000' },
+    ],
+    discountType: 'fixed',
+    discountValue: '350.00',
