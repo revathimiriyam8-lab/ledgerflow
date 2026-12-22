@@ -657,3 +657,86 @@ export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & P
 
   seedBill({
     num: 'BILL-2026-0004',
+    vendorId: vendors[4].id,
+    vendorName: vendors[4].company,
+    issueDate: '2026-11-01',
+    dueDate: '2026-11-16',
+    status: 'paid',
+    items: [{ desc: 'VectorSuite CAD & rendering seats (4 users)', qty: '4', rate: '195.00', acctCode: '5200' }],
+    payments: [{ date: '2026-11-10', amount: '780.00', method: 'Credit Card', ref: 'CC-1102' }],
+  });
+
+  seedBill({
+    num: 'BILL-2026-0005',
+    vendorId: vendors[3].id,
+    vendorName: vendors[3].company,
+    issueDate: '2026-11-14',
+    dueDate: '2026-12-14',
+    status: 'overdue',
+    items: [{ desc: 'Winter linen, wool & travertine sample library', qty: '1', rate: '2180.00', acctCode: '5300' }],
+    taxRatePercent: '6.00',
+    notes: 'Follow up with trade representative before year-end close.',
+  });
+
+  seedBill({
+    num: 'BILL-2026-0006',
+    vendorId: vendors[0].id,
+    vendorName: vendors[0].company,
+    issueDate: '2026-12-02',
+    dueDate: '2027-01-01',
+    status: 'partial',
+    items: [{ desc: 'Architectural millwork prototype panels', qty: '1', rate: '3900.00', acctCode: '5300' }],
+    payments: [{ date: '2026-12-10', amount: '1500.00', method: 'ACH', ref: 'ACH-6201' }],
+  });
+
+  seedBill({
+    num: 'BILL-2026-0007',
+    vendorId: vendors[1].id,
+    vendorName: vendors[1].company,
+    issueDate: '2026-12-05',
+    dueDate: '2026-12-30',
+    status: 'pending',
+    items: [{ desc: 'December studio rent & building maintenance', qty: '1', rate: '3800.00', acctCode: '5100' }],
+  });
+
+  const seedTx = (cfg: {
+    date: string;
+    type: 'income' | 'expense';
+    acctCode: string;
+    paymentCode?: string;
+    category: string;
+    partyName: string;
+    amount: string;
+    method: TransactionRecord['paymentMethod'];
+    ref: string;
+    status?: TransactionRecord['status'];
+    notes?: string;
+  }) => {
+    const id = `${workspaceId}_tx_${transactions.length + 1}`;
+    const amountCents = parseMoneyToCents(cfg.amount);
+    const tx: TransactionRecord = {
+      id,
+      workspaceId,
+      date: cfg.date,
+      type: cfg.type,
+      accountId: byCode(cfg.acctCode),
+      paymentAccountId: byCode(cfg.paymentCode || '1010'),
+      category: cfg.category,
+      partyName: cfg.partyName,
+      amountCents,
+      paymentMethod: cfg.method,
+      reference: cfg.ref,
+      status: cfg.status || 'reconciled',
+      notes: cfg.notes || '',
+      createdAt: `${cfg.date}T12:00:00.000Z`,
+      updatedAt: `${cfg.date}T12:00:00.000Z`,
+    };
+    const je = buildTransactionJournalEntry({
+      workspaceId,
+      entryNumber: nextJournalEntryNumber(journalEntries, cfg.date),
+      sourceId: id,
+      date: cfg.date,
+      type: cfg.type,
+      accountId: tx.accountId,
+      paymentAccountId: tx.paymentAccountId,
+      amountCents,
