@@ -72,3 +72,76 @@ export function AccountsView() {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setError('');
+    try {
+      if (editing) {
+        await apiRequest(`/api/accounts/${editing.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ code, name, category, subtype, description, isCashAccount }),
+        });
+      } else {
+        await apiRequest('/api/accounts', {
+          method: 'POST',
+          body: JSON.stringify({ code, name, category, subtype, description, isCashAccount }),
+        });
+      }
+      setModalOpen(false);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save account.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleArchive = async (acct: AccountWithBalance) => {
+    setError('');
+    try {
+      await apiRequest(`/api/accounts/${acct.id}/archive`, {
+        method: 'POST',
+        body: JSON.stringify({ archived: !acct.archived }),
+      });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update account status.');
+    }
+  };
+
+  const sym = settings?.currencySymbol || '$';
+  const filtered = accounts.filter((a) => {
+    if (categoryFilter !== 'All' && a.category !== categoryFilter) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      return `${a.code} ${a.name} ${a.subtype} ${a.description}`.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-medium text-[#1F1D1B] tracking-tight">
+            Chart of Accounts
+          </h1>
+          <p className="mt-1 text-sm text-[#564F47]">
+            Live balances calculated from all posted debit and credit journal entries.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openCreate}
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          New Account
+        </button>
+      </div>
+
+      {error && (
+        <div className="px-4 py-3 text-sm text-[#8C2332] bg-[#FAF2F4] border border-[#E4BCC6] rounded-md">
+          {error}
+        </div>
+      )}
+
+      {/* Filter Bar */}
