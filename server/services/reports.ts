@@ -587,3 +587,76 @@ export function buildDashboardSummary(params: {
         bucket.revenueCents += line.creditCents - line.debitCents;
       } else if (acct.category === 'Expenses') {
         bucket.expenseCents += line.debitCents - line.creditCents;
+      }
+      if (cashIds.has(line.accountId)) {
+        const net = line.debitCents - line.creditCents;
+        if (net > 0) bucket.cashInCents += net;
+        else if (net < 0) bucket.cashOutCents += Math.abs(net);
+      }
+    }
+
+    monthlyMap.set(ym, bucket);
+  }
+
+  const monthlySeries = Array.from(monthlyMap.values())
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .map((m) => ({
+      ...m,
+      netProfitCents: m.revenueCents - m.expenseCents,
+      netCashFlowCents: m.cashInCents - m.cashOutCents,
+    }));
+
+  const outstandingInvoices = params.invoices.filter((inv) => {
+    const s = resolveInvoiceStatus(inv, todayIso);
+    return s === 'sent' || s === 'overdue';
+  });
+  const pendingBills = params.bills.filter((b) => {
+    const s = resolveBillStatus(b, todayIso);
+    return s === 'pending' || s === 'partial' || s === 'overdue';
+  });
+
+  const outstandingInvoicesCents = sumCents(outstandingInvoices.map((i) => i.balanceDueCents));
+  const pendingBillsCents = sumCents(pendingBills.map((b) => b.balanceDueCents));
+  const overdueInvoiceCount = outstandingInvoices.filter((i) => resolveInvoiceStatus(i, todayIso) === 'overdue').length;
+  const overdueBillCount = pendingBills.filter((b) => resolveBillStatus(b, todayIso) === 'overdue').length;
+
+  const balances = computeAccountsWithBalances(params.accounts, params.entries);
+  const cashBalanceCents = sumCents(balances.filter((a) => a.isCashAccount).map((a) => a.balanceCents));
+
+  const recentTransactions = params.transactions
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 8);
+
+  const budgetAlerts = buildBudgetComparisons({
+    budgets: params.budgets,
+    accounts: params.accounts,
+    entries: params.entries,
+  }).filter((b) => b.alertState !== 'on_track');
+
+  const trialBalance = buildTrialBalance({ accounts: params.accounts, entries: params.entries });
+
+  return {
+    totalIncomeCents: pnl.totalRevenueCents,
+    totalExpensesCents: pnl.totalExpensesCents,
+    netProfitCents: pnl.netProfitCents,
+    profitMarginPercent: pnl.profitMarginPercent,
+    cashBalanceCents,
+    outstandingInvoicesCents,
+    outstandingInvoiceCount: outstandingInvoices.length,
+    overdueInvoiceCount,
+    pendingBillsCents,
+    pendingBillCount: pendingBills.length,
+    overdueBillCount,
+    cashFlowOverview: {
+      inflowCents: cashFlow.operatingInCents + cashFlow.investingInCents + cashFlow.financingInCents,
+      outflowCents: cashFlow.operatingOutCents + cashFlow.investingOutCents + cashFlow.financingOutCents,
+      netOperatingCents: cashFlow.netOperatingCents,
+      closingCashCents: cashFlow.closingCashCents,
+    },
+    monthlySeries,
+    recentTransactions,
+    budgetAlerts,
+    booksBalanced: trialBalance.isBalanced,
+  };
+}
