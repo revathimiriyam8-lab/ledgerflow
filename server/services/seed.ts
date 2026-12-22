@@ -81,3 +81,85 @@ export function buildDefaultSettings(workspaceId: string, businessName = 'Alder 
     phone: '(503) 555-0148',
     address: '418 NW 11th Avenue, Suite 300\nPortland, OR 97209',
     taxId: 'XX-XXXX148',
+    currency: 'USD',
+    currencySymbol: '$',
+    dateFormat: 'YYYY-MM-DD',
+    fiscalYearStartMonth: 1,
+    defaultTaxRatePercent: '8.25',
+    defaultTaxLabel: 'Sales Tax',
+    invoicePrefix: 'INV-2026-',
+    nextInvoiceSequence: 9,
+    billPrefix: 'BILL-2026-',
+    nextBillSequence: 8,
+    invoicePaymentTerms: 'Net 30 days from issue date. Please reference invoice number with ACH or check payment.',
+    invoiceFooterNote: 'Thank you for partnering with Alder & Pine Studio.',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+  };
+}
+
+export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & Pine Studio'): void {
+  const accounts = buildDefaultAccounts(workspaceId);
+  const byCode = (code: string) => {
+    const a = accounts.find((x) => x.code === code);
+    if (!a) throw new Error(`Missing account code ${code}`);
+    return a.id;
+  };
+
+  const settings = buildDefaultSettings(workspaceId, businessName);
+
+  const customers: Customer[] = [
+    {
+      id: `${workspaceId}_cust_1`,
+      workspaceId,
+      name: 'Claire Bennett',
+      company: 'Hawthorne Hospitality Group',
+      email: 'finance@hawthornehospitality.example',
+      phone: '(503) 555-0192',
+      billingAddress: '1220 SE Hawthorne Blvd\nPortland, OR 97214',
+      taxId: 'OR-88120',
+      notes: 'Primary boutique hotel renovation retainer client.',
+      archived: false,
+      createdAt: '2026-07-02T10:00:00.000Z',
+      updatedAt: '2026-07-02T10:00:00.000Z',
+    },
+    {
+      id: `${workspaceId}_cust_2`,
+      workspaceId,
+      name: 'David Morales',
+      company: 'Cedar & Loom Roasters',
+      email: 'ap@cedarandloom.example',
+      phone: '(503) 555-0124',
+      billingAddress: '845 N Killingsworth St\nPortland, OR 97217',
+      taxId: 'OR-77219',
+      notes: 'Flagship cafe build-out and millwork supervision.',
+      archived: false,
+      createdAt: '2026-07-10T10:00:00.000Z',
+      updatedAt: '2026-07-10T10:00:00.000Z',
+    },
+    {
+      id: `${workspaceId}_cust_3`,
+      workspaceId,
+      name: 'Hannah Lindholm',
+      company: 'Kestrel Botanicals',
+      email: 'accounting@kestrelbotanicals.example',
+      phone: '(206) 555-0181',
+      billingAddress: '1908 Ballard Ave NW\nSeattle, WA 98107',
+      taxId: 'WA-60442',
+      notes: 'Retail showroom refresh and custom display sourcing.',
+      archived: false,
+      createdAt: '2026-08-03T10:00:00.000Z',
+      updatedAt: '2026-08-03T10:00:00.000Z',
+    },
+    {
+      id: `${workspaceId}_cust_4`,
+      workspaceId,
+      name: 'Samuel Okafor',
+      company: 'Meridian Dental Partners',
+      email: 'billing@meridiandental.example',
+      phone: '(503) 555-0167',
+      billingAddress: '520 SW Yamhill St, Suite 410\nPortland, OR 97204',
+      taxId: 'OR-91003',
+      notes: 'Waiting lounge and acoustic paneling project.',
+      archived: false,
+      createdAt: '2026-09-01T10:00:00.000Z',
+      updatedAt: '2026-09-01T10:00:00.000Z',
