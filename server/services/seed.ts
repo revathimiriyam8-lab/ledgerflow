@@ -328,3 +328,85 @@ export function seedWorkspaceData(workspaceId: string, businessName = 'Alder & P
       date: p.date,
       amountCents: parseMoneyToCents(p.amount),
       paymentAccountId: byCode('1010'),
+      method: p.method,
+      reference: p.ref,
+      notes: 'Payment received against invoice.',
+      journalEntryId: undefined as string | undefined,
+      createdAt: `${p.date}T15:00:00.000Z`,
+    }));
+
+    const paidCents = sumCents(payments.map((p) => p.amountCents));
+    const balanceDueCents = Math.max(0, totals.totalCents - paidCents);
+
+    const inv: Invoice = {
+      id: `${workspaceId}_inv_${cfg.num.slice(-4)}`,
+      workspaceId,
+      invoiceNumber: cfg.num,
+      customerId: cfg.custId,
+      issueDate: cfg.issueDate,
+      dueDate: cfg.dueDate,
+      status: cfg.status,
+      items: itemsWithAmounts,
+      discountType: cfg.discountType || 'percent',
+      discountValue: cfg.discountValue || '0',
+      taxRatePercent: cfg.taxRatePercent || '8.25',
+      subtotalCents: totals.subtotalCents,
+      discountCents: totals.discountCents,
+      taxableCents: totals.taxableCents,
+      taxCents: totals.taxCents,
+      totalCents: totals.totalCents,
+      paidCents,
+      balanceDueCents,
+      notes: cfg.notes || 'Thank you for your business.',
+      terms: settings.invoicePaymentTerms,
+      payments,
+      createdAt: `${cfg.issueDate}T10:00:00.000Z`,
+      updatedAt: `${cfg.issueDate}T10:00:00.000Z`,
+    };
+
+    if (cfg.status !== 'draft' && cfg.status !== 'cancelled') {
+      const je = buildInvoiceJournalEntry({
+        workspaceId,
+        entryNumber: nextJournalEntryNumber(journalEntries, inv.issueDate),
+        invoice: inv,
+        accountsReceivableId: byCode('1200'),
+        salesTaxPayableId: byCode('2100'),
+        defaultRevenueId: byCode('4000'),
+        customerName: cfg.custName,
+      });
+      pushJE(je);
+      inv.journalEntryId = je.id;
+
+      for (const p of inv.payments) {
+        const pJe: JournalEntry = {
+          id: `${workspaceId}_je_${p.id}`,
+          workspaceId,
+          entryNumber: nextJournalEntryNumber(journalEntries, p.date),
+          date: p.date,
+          reference: p.reference,
+          description: `Payment received — ${inv.invoiceNumber} (${cfg.custName})`,
+          sourceType: 'invoice_payment',
+          sourceId: inv.id,
+          status: 'posted',
+          lines: [
+            { accountId: p.paymentAccountId, description: `Deposit ${p.reference}`, debitCents: p.amountCents, creditCents: 0 },
+            { accountId: byCode('1200'), description: `AR settlement ${inv.invoiceNumber}`, debitCents: 0, creditCents: p.amountCents },
+          ],
+          createdAt: p.createdAt,
+          updatedAt: p.createdAt,
+        };
+        pushJE(pJe);
+        p.journalEntryId = pJe.id;
+      }
+    }
+    invoices.push(inv);
+  };
+
+  seedInvoice({
+    num: 'INV-2026-0001',
+    custId: customers[0].id,
+    custName: customers[0].company,
+    issueDate: '2026-07-08',
+    dueDate: '2026-08-07',
+    status: 'paid',
+    items: [
