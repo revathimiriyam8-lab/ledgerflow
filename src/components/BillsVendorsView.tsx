@@ -244,3 +244,85 @@ export function BillsVendorsView() {
                           </button>
                         </td>
                       </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {vendors.map((v) => (
+            <div key={v.id} className="bg-white border border-[#E7DFD0] rounded-lg p-6 flex flex-col justify-between">
+              <div>
+                <h3 className="font-display text-lg font-medium text-[#1F1D1B]">{v.company || v.name}</h3>
+                <p className="text-xs text-[#564F47] mt-0.5">{v.name} · {v.paymentTerms}</p>
+                <p className="text-xs text-[#6F675E] mt-3">{v.email}</p>
+                <p className="text-xs text-[#6F675E]">{v.phone}</p>
+              </div>
+              <div className="mt-5 pt-4 border-t border-[#F2ECE1] flex items-center justify-between text-xs">
+                <span className="text-[#6F675E]">{v.billCount} bills · Billed {formatMoney(v.totalBilledCents, sym)}</span>
+                <span className="font-mono font-medium text-[#8C2332] tabular-nums">
+                  {formatMoney(v.outstandingCents, sym)} due
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* New Bill Modal */}
+      {billModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="w-full max-w-2xl bg-white border border-[#E7DFD0] rounded-lg p-6 my-8">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-xl font-medium">Record Vendor Bill</h2>
+              <button type="button" onClick={() => setBillModal(false)} className="cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <form onSubmit={saveBill} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium mb-1">Vendor</label>
+                  <select required value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+                    {vendors.map((v) => <option key={v.id} value={v.id}>{v.company || v.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Issue Date</label>
+                  <input type="date" required value={issueDate} onChange={(e) => setIssueDate(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Due Date</label>
+                  <input type="date" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+
+              <div className="border border-[#E7DFD0] rounded-md overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-[#FAF7F2] border-b border-[#E7DFD0] text-[#6F675E]">
+                    <tr>
+                      <th className="py-2 px-3 text-left">Description</th>
+                      <th className="py-2 px-2 text-left w-40">Expense Account</th>
+                      <th className="py-2 px-2 text-right w-16">Qty</th>
+                      <th className="py-2 px-2 text-right w-24">Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F2ECE1]">
+                    {items.map((it, idx) => (
+                      <tr key={idx}>
+                        <td className="p-2"><input required value={it.description} onChange={(e) => { const n = [...items]; n[idx].description = e.target.value; setItems(n); }} className="w-full px-2 py-1.5 border border-[#D8CCB7] rounded" /></td>
+                        <td className="p-2">
+                          <select value={it.accountId} onChange={(e) => { const n = [...items]; n[idx].accountId = e.target.value; setItems(n); }} className="w-full px-2 py-1.5 border border-[#D8CCB7] rounded">
+                            {expAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
+                          </select>
+                        </td>
+                        <td className="p-2"><input required value={it.quantity} onChange={(e) => { const n = [...items]; n[idx].quantity = e.target.value; setItems(n); }} className="w-full px-2 py-1.5 text-right font-mono border border-[#D8CCB7] rounded" /></td>
+                        <td className="p-2"><input required value={it.rate} onChange={(e) => { const n = [...items]; n[idx].rate = e.target.value; setItems(n); }} className="w-full px-2 py-1.5 text-right font-mono border border-[#D8CCB7] rounded" /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
