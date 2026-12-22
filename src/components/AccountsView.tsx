@@ -219,3 +219,76 @@ export function AccountsView() {
                         <p className="text-xs text-[#6F675E] mt-0.5 max-w-md truncate">{acct.description}</p>
                       )}
                     </td>
+                    <td className="py-3.5 px-4 text-xs text-[#564F47]">{acct.category}</td>
+                    <td className="py-3.5 px-4 text-xs text-[#6F675E]">
+                      {acct.subtype}
+                      {acct.isCashAccount ? ' · Cash' : ''}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-xs font-medium text-[#1F1D1B] tabular-nums whitespace-nowrap">
+                      {formatMoney(acct.balanceCents, sym)}
+                    </td>
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(acct)}
+                        title="Edit account"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[#564F47] hover:text-[#6D1D2C] cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        Edit
+                      </button>
+                      {!acct.isSystem && (
+                        <button
+                          type="button"
+                          onClick={() => toggleArchive(acct)}
+                          title={acct.archived ? 'Restore account' : 'Archive account'}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[#564F47] hover:text-[#8C2332] cursor-pointer"
+                        >
+                          {acct.archived ? <RotateCcw className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
+                          {acct.archived ? 'Restore' : 'Archive'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg bg-white border border-[#E7DFD0] rounded-lg p-6">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-display text-xl font-medium text-[#1F1D1B]">
+                {editing ? 'Edit Account' : 'Create Account'}
+              </h2>
+              <button type="button" onClick={() => setModalOpen(false)} className="text-[#6F675E] hover:text-[#1F1D1B] cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Account Code</label>
+                  <input
+                    required
+                    disabled={Boolean(editing?.isSystem)}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="5600"
+                    className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8] disabled:bg-[#F2ECE1]"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Account Name</label>
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Office Insurance"
+                    className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]"
+                  />
