@@ -90,3 +90,49 @@ router.post('/register', (req, res) => {
   setSessionCookie(req, res, token);
 
   res.status(201).json({
+    authenticated: true,
+    user: toSafeUser(user),
+    businessName,
+  });
+});
+
+router.post('/login', (req, res) => {
+  if (!verifyCsrf(req)) {
+    res.status(403).json({ error: 'Request verification failed.' });
+    return;
+  }
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+
+  if (!email || !password) {
+    res.status(400).json({ error: 'Email and password are required.' });
+    return;
+  }
+
+  const user = store.getUsers().find((u) => u.email === email);
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    res.status(401).json({ error: 'Invalid email or password.' });
+    return;
+  }
+
+  const { token } = createSession(user);
+  setSessionCookie(req, res, token);
+  const settings = store.getSettings().find((s) => s.workspaceId === user.workspaceId);
+
+  res.json({
+    authenticated: true,
+    user: toSafeUser(user),
+    businessName: settings?.businessName || 'My Business',
+  });
+});
+
+router.post('/logout', (req, res) => {
+  const resolved = resolveSessionUser(req);
+  if (resolved) {
+    destroySession(resolved.token);
+  }
+  clearSessionCookie(req, res);
+  res.json({ authenticated: false });
+});
+
+export default router;
