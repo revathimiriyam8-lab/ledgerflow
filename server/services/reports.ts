@@ -146,3 +146,76 @@ export function buildTrialBalance(params: {
   const rows = balances
     .filter((a) => a.debitTotalCents !== 0 || a.creditTotalCents !== 0)
     .map((a) => {
+      const net = a.debitTotalCents - a.creditTotalCents;
+      const debitBalanceCents = net > 0 ? net : 0;
+      const creditBalanceCents = net < 0 ? Math.abs(net) : 0;
+      return {
+        accountId: a.id,
+        code: a.code,
+        name: a.name,
+        category: a.category,
+        debitBalanceCents,
+        creditBalanceCents,
+      };
+    });
+
+  const totalDebitCents = sumCents(rows.map((r) => r.debitBalanceCents));
+  const totalCreditCents = sumCents(rows.map((r) => r.creditBalanceCents));
+
+  return {
+    asOfDate: params.asOfDate || null,
+    rows,
+    totalDebitCents,
+    totalCreditCents,
+    isBalanced: totalDebitCents === totalCreditCents,
+    differenceCents: totalDebitCents - totalCreditCents,
+  };
+}
+
+export function buildGeneralLedger(params: {
+  accounts: Account[];
+  entries: JournalEntry[];
+  accountId?: string;
+  fromDate?: string;
+  toDate?: string;
+}) {
+  const targetAccounts = params.accountId
+    ? params.accounts.filter((a) => a.id === params.accountId)
+    : params.accounts.slice().sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+
+  const posted = params.entries
+    .filter((e) => e.status === 'posted')
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date) || a.entryNumber.localeCompare(b.entryNumber));
+
+  const ledgers = targetAccounts
+    .map((acct) => {
+      const debitNormal = isDebitNormalCategory(acct.category);
+      let openingBalanceCents = 0;
+      let runningBalanceCents = 0;
+      const movements: Array<{
+        entryId: string;
+        entryNumber: string;
+        date: string;
+        reference: string;
+        description: string;
+        debitCents: number;
+        creditCents: number;
+        runningBalanceCents: number;
+      }> = [];
+
+      for (const entry of posted) {
+        for (const line of entry.lines) {
+          if (line.accountId !== acct.id) continue;
+          const delta = debitNormal ? line.debitCents - line.creditCents : line.creditCents - line.debitCents;
+          if (params.fromDate && entry.date < params.fromDate) {
+            openingBalanceCents += delta;
+            runningBalanceCents += delta;
+            continue;
+          }
+          if (params.toDate && entry.date > params.toDate) continue;
+          runningBalanceCents += delta;
+          movements.push({
+            entryId: entry.id,
+            entryNumber: entry.entryNumber,
+            date: entry.date,
