@@ -134,3 +134,70 @@ export function saveAttachmentFile(params: {
   contentBase64: string;
   mimeType: string;
 }): { id: string; originalName: string; storedName: string; mimeType: string; sizeBytes: number; uploadedAt: string } {
+  ensureDirs();
+  const baseName = path.basename(params.originalName).replace(/[^\w.\- ]+/g, '_').slice(0, 120) || 'attachment';
+  const ext = path.extname(baseName).toLowerCase();
+  if (!ALLOWED_ATTACHMENT_EXTS.has(ext)) {
+    throw new Error('Unsupported attachment type. Allowed: pdf, png, jpg, csv, txt, json.');
+  }
+
+  const buffer = Buffer.from(params.contentBase64, 'base64');
+  if (buffer.length === 0) {
+    throw new Error('Attachment file is empty');
+  }
+  if (buffer.length > MAX_ATTACHMENT_BYTES) {
+    throw new Error('Attachment exceeds maximum size of 5 MB');
+  }
+
+  const id = `att_${crypto.randomBytes(8).toString('hex')}`;
+  const safeWs = params.workspaceId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const storedName = `${safeWs}_${id}${ext}`;
+  const dir = getAttachmentsDir();
+  const resolved = path.resolve(dir, storedName);
+  if (!resolved.startsWith(dir + path.sep)) {
+    throw new Error('Invalid attachment destination path');
+  }
+
+  fs.writeFileSync(resolved, buffer, { mode: 0o600 });
+  return {
+    id,
+    originalName: baseName,
+    storedName,
+    mimeType: params.mimeType || 'application/octet-stream',
+    sizeBytes: buffer.length,
+    uploadedAt: new Date().toISOString(),
+  };
+}
+
+export function resolveSafeAttachmentPath(storedName: string): string | null {
+  ensureDirs();
+  const cleanName = path.basename(storedName);
+  if (!cleanName || cleanName !== storedName) return null;
+  const dir = getAttachmentsDir();
+  const resolved = path.resolve(dir, cleanName);
+  if (!resolved.startsWith(dir + path.sep)) return null;
+  if (!fs.existsSync(resolved)) return null;
+  return resolved;
+}
+
+/** CSV serializer hardened against spreadsheet formula injection */
+export function escapeCsvCell(value: unknown): string {
+  let str = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function toCsv(headers: string[], rows: Array<Array<unknown>>): string {
+  const headerLine = headers.map(escapeCsvCell).join(',');
+  const bodyLines = rows.map((row) => row.map(escapeCsvCell).join(','));
+  return [headerLine, ...bodyLines].join('\r\n');
+}
+
+export function generateId(prefix: string): string {
+  return `${prefix}_${crypto.randomBytes(6).toString('hex')}`;
+}
