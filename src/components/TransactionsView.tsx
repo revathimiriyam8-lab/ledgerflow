@@ -388,3 +388,81 @@ export function TransactionsView() {
                         className={`py-3 px-4 text-right font-mono text-xs font-medium tabular-nums whitespace-nowrap ${
                           tx.type === 'income' ? 'text-[#215A3E]' : 'text-[#1F1D1B]'
                         }`}
+                      >
+                        {tx.type === 'income' ? '+' : '−'}
+                        {formatMoney(tx.amountCents, sym)}
+                      </td>
+                      <td className="py-3 px-6 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openEditTx(tx)}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs text-[#564F47] hover:text-[#6D1D2C] cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteTx(tx.id)}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs text-[#564F47] hover:text-[#8C2332] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {entries.map((entry) => {
+            const drTotal = entry.lines.reduce((s, l) => s + l.debitCents, 0);
+            const crTotal = entry.lines.reduce((s, l) => s + l.creditCents, 0);
+            return (
+              <div key={entry.id} className="bg-white border border-[#E7DFD0] rounded-lg overflow-hidden">
+                <div className="px-6 py-3.5 bg-[#FAF7F2] border-b border-[#E7DFD0] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-xs font-medium text-[#6D1D2C]">{entry.entryNumber}</span>
+                    <span className="mx-2 text-[#C4B8A5]">·</span>
+                    <span className="text-sm font-medium text-[#1F1D1B]">{entry.description}</span>
+                    <div className="text-xs text-[#6F675E] mt-0.5">
+                      {formatDate(entry.date, dateFmt)} · {statusLabel(entry.sourceType)}
+                      {entry.reference ? ` · Ref ${entry.reference}` : ''}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className={`text-xs font-medium ${statusColorClass(entry.status)}`}>
+                      {statusLabel(entry.status)}
+                    </span>
+                    {entry.sourceType === 'manual' && entry.status === 'posted' && (
+                      <button
+                        type="button"
+                        onClick={() => voidJe(entry.id)}
+                        className="text-xs text-[#8C2332] hover:underline cursor-pointer"
+                      >
+                        Void
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <table className="w-full text-xs">
+                  <tbody className="divide-y divide-[#F2ECE1]">
+                    {entry.lines.map((line, i) => {
+                      const acct = acctMap.get(line.accountId);
+                      return (
+                        <tr key={i}>
+                          <td className="py-2.5 px-6 text-[#1F1D1B]">
+                            <span className="font-mono text-[#6F675E] mr-2">{acct?.code}</span>
+                            {acct?.name || line.accountId}
+                          </td>
+                          <td className="py-2.5 px-4 text-[#6F675E]">{line.description}</td>
+                          <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#1F1D1B] w-32">
+                            {line.debitCents > 0 ? formatMoney(line.debitCents, sym) : '—'}
+                          </td>
+                          <td className="py-2.5 px-6 text-right font-mono tabular-nums text-[#1F1D1B] w-32">
+                            {line.creditCents > 0 ? formatMoney(line.creditCents, sym) : '—'}
+                          </td>
+                        </tr>
+                      );
