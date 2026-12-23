@@ -213,3 +213,75 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
                   />
                   <Bar dataKey="Revenue" fill="#6D1D2C" radius={[3, 3, 0, 0]} maxBarSize={32} />
                   <Bar dataKey="Expenses" fill="#B08D46" radius={[3, 3, 0, 0]} maxBarSize={32} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-5 bg-white border border-[#E7DFD0] rounded-lg p-6">
+          <div className="mb-5">
+            <h2 className="font-display text-lg font-medium text-[#1F1D1B]">Cash-Flow Overview</h2>
+            <p className="text-xs text-[#6F675E]">
+              Inflow {formatMoney(summary.cashFlowOverview.inflowCents, sym)} · Outflow {formatMoney(summary.cashFlowOverview.outflowCents, sym)}
+            </p>
+          </div>
+          {chartData.length === 0 ? (
+            <div className="h-64 flex items-center justify-center text-sm text-[#6F675E]">
+              No cash account activity recorded yet.
+            </div>
+          ) : (
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 4, bottom: 4 }}>
+                  <defs>
+                    <linearGradient id="cashFlowFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2F6B4F" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="#2F6B4F" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E7DFD0" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fill: '#564F47', fontSize: 12 }} axisLine={{ stroke: '#E7DFD0' }} tickLine={false} />
+                  <YAxis tick={{ fill: '#564F47', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${sym}${Math.round(v / 1000)}k`} />
+                  <Tooltip
+                    formatter={(value: unknown) => `${sym}${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                    contentStyle={{ background: '#FAF7F2', border: '1px solid #D8CCB7', borderRadius: '6px', fontSize: '12px' }}
+                  />
+                  <Area type="monotone" dataKey="NetCashFlow" name="Net Cash Flow" stroke="#2F6B4F" strokeWidth={2} fill="url(#cashFlowFill)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Budget Alerts */}
+      {summary.budgetAlerts.length > 0 && (
+        <section className="bg-[#FBF7EC] border border-[#E7D8B1] rounded-lg p-5">
+          <div className="flex items-center justify-between gap-4 mb-3">
+            <div className="flex items-center gap-2 text-sm font-medium text-[#755825]">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              Budget Threshold Alerts
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('budgets')}
+              className="text-xs font-medium text-[#6D1D2C] hover:underline cursor-pointer"
+            >
+              Manage budgets
+            </button>
+          </div>
+          <div className="divide-y divide-[#EADCB9]">
+            {summary.budgetAlerts.map((b) => (
+              <div key={b.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+                <div>
+                  <span className="font-medium text-[#1F1D1B]">{b.name}</span>
+                  <span className="mx-2 text-[#B08D46]">·</span>
+                  <span className="text-xs text-[#564F47]">{b.periodKey}</span>
+                </div>
+                <div className="flex items-center gap-3 font-mono text-xs tabular-nums">
+                  <span className="text-[#564F47]">
+                    {formatMoney(b.actualCents, sym)} / {formatMoney(b.plannedCents, sym)}
+                  </span>
+                  <span className={`font-sans font-medium ${b.alertState === 'exceeded' ? 'text-[#8C2332]' : 'text-[#8A5311]'}`}>
+                    {b.alertState === 'exceeded' ? 'Over budget' : 'Approaching limit'} ({b.utilizationPercent}%)
