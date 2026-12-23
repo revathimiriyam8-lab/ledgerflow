@@ -310,3 +310,81 @@ export function TransactionsView() {
               <option value="income">Income</option>
               <option value="expense">Expense</option>
             </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-3 py-2 text-xs bg-white border border-[#D8CCB7] rounded-md"
+            >
+              <option value="all">All Statuses</option>
+              <option value="cleared">Cleared</option>
+              <option value="reconciled">Reconciled</option>
+              <option value="pending">Pending</option>
+              <option value="void">Void</option>
+            </select>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search payee, ref..."
+              className="px-3 py-2 text-xs bg-white border border-[#D8CCB7] rounded-md w-48 focus:border-[#6D1D2C] outline-none"
+            />
+          </div>
+        )}
+      </div>
+
+      {tab === 'transactions' ? (
+        <div className="bg-white border border-[#E7DFD0] rounded-lg overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-[#FAF7F2] border-b border-[#E7DFD0] text-left text-xs text-[#6F675E]">
+                  <th className="py-3 px-6 font-medium">Date</th>
+                  <th className="py-3 px-4 font-medium">Payee / Description</th>
+                  <th className="py-3 px-4 font-medium">Category &amp; Account</th>
+                  <th className="py-3 px-4 font-medium">Reference</th>
+                  <th className="py-3 px-4 font-medium">Status</th>
+                  <th className="py-3 px-4 font-medium text-right">Amount</th>
+                  <th className="py-3 px-6 font-medium text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F2ECE1]">
+                {loading ? (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center text-[#6F675E]">Loading transactions...</td>
+                  </tr>
+                ) : transactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center text-[#6F675E]">No matching transactions.</td>
+                  </tr>
+                ) : (
+                  transactions.map((tx) => (
+                    <tr key={tx.id} className="hover:bg-[#FDFBF8]">
+                      <td className="py-3 px-6 font-mono text-xs text-[#564F47] whitespace-nowrap">
+                        {formatDate(tx.date, dateFmt)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <p className="font-medium text-[#1F1D1B]">{tx.partyName}</p>
+                        {tx.notes && <p className="text-xs text-[#6F675E] truncate max-w-xs">{tx.notes}</p>}
+                        {tx.attachment && (
+                          <button
+                            type="button"
+                            onClick={() => triggerDownload(`/api/transactions/${tx.id}/attachment`, tx.attachment!.originalName)}
+                            className="inline-flex items-center gap-1 mt-1 text-xs text-[#6D1D2C] hover:underline cursor-pointer"
+                          >
+                            <Paperclip className="w-3 h-3" />
+                            {tx.attachment.originalName}
+                          </button>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <p className="text-xs text-[#1F1D1B]">{tx.category}</p>
+                        <p className="text-xs text-[#6F675E]">{tx.paymentMethod}</p>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs text-[#564F47]">{tx.reference || '—'}</td>
+                      <td className={`py-3 px-4 text-xs font-medium ${statusColorClass(tx.status)}`}>
+                        {statusLabel(tx.status)}
+                      </td>
+                      <td
+                        className={`py-3 px-4 text-right font-mono text-xs font-medium tabular-nums whitespace-nowrap ${
+                          tx.type === 'income' ? 'text-[#215A3E]' : 'text-[#1F1D1B]'
+                        }`}
