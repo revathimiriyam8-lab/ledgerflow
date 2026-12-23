@@ -562,3 +562,83 @@ export function InvoicesView() {
                 <div>
                   <label className="block text-xs font-medium text-[#3B3630] mb-1">Tax Rate (%)</label>
                   <input value={taxRatePercent} onChange={(e) => setTaxRatePercent(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#3B3630] mb-1">Notes</label>
+                <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-[#E7DFD0]">
+                <div className="font-mono text-xs text-[#564F47] tabular-nums space-x-4">
+                  <span>Sub: {formatMoney(subtotalPreview, sym)}</span>
+                  <span>Disc: −{formatMoney(discountPreview, sym)}</span>
+                  <span>Tax: {formatMoney(taxPreview, sym)}</span>
+                  <span className="font-semibold text-[#1F1D1B]">Total: {formatMoney(totalPreview, sym)}</span>
+                </div>
+                <div className="flex gap-3">
+                  <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 text-sm font-medium border border-[#D8CCB7] rounded-md cursor-pointer">Cancel</button>
+                  <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md disabled:opacity-60 cursor-pointer">
+                    {saving ? 'Saving...' : 'Save Invoice'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Record Payment Modal */}
+      {payTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md bg-white border border-[#E7DFD0] rounded-lg p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-xl font-medium text-[#1F1D1B]">Record Payment</h2>
+              <button type="button" onClick={() => setPayTarget(null)} className="text-[#6F675E] cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <p className="text-xs text-[#564F47] mb-4">
+              {payTarget.invoiceNumber} · Balance due {formatMoney(payTarget.balanceDueCents, sym)}
+            </p>
+            <form onSubmit={recordPayment} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Date</label>
+                  <input type="date" required value={payDate} onChange={(e) => setPayDate(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Amount ({sym})</label>
+                  <input required value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#3B3630] mb-1">Deposit Account</label>
+                <select value={payAccountId} onChange={(e) => setPayAccountId(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+                  {cashAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Method</label>
+                  <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as any)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+                    {['ACH', 'Bank Transfer', 'Check', 'Cash', 'Credit Card'].map((m) => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Reference</label>
+                  <input value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="ACH-1029" className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+              <div className="pt-2 flex justify-end gap-3">
+                <button type="button" onClick={() => setPayTarget(null)} className="px-4 py-2 text-sm border border-[#D8CCB7] rounded-md cursor-pointer">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] rounded-md cursor-pointer">
+                  {saving ? 'Posting...' : 'Record Payment'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
