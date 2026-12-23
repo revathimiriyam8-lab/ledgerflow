@@ -76,3 +76,81 @@ export function TransactionsView() {
       setSettings(setRes.settings);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load ledger records.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, [typeFilter, statusFilter, search]);
+
+  const sym = settings?.currencySymbol || '$';
+  const dateFmt = settings?.dateFormat || 'YYYY-MM-DD';
+  const acctMap = new Map(accounts.map((a) => [a.id, a]));
+  const paymentAccounts = accounts.filter((a) => a.isCashAccount || a.subtype === 'Credit Card');
+  const categoryAccounts = accounts.filter((a) => (txType === 'income' ? a.category === 'Revenue' : a.category === 'Expenses'));
+
+  const openNewTx = (kind: 'income' | 'expense' = 'expense') => {
+    setEditingTx(null);
+    setTxType(kind);
+    const defaultCat = accounts.find((a) => a.category === (kind === 'income' ? 'Revenue' : 'Expenses'));
+    const defaultPay = accounts.find((a) => a.code === '1010') || paymentAccounts[0];
+    setTxDate('2026-12-20');
+    setTxAccountId(defaultCat?.id || '');
+    setTxPaymentAccountId(defaultPay?.id || '');
+    setTxCategory(defaultCat?.name || '');
+    setTxParty('');
+    setTxAmount('');
+    setTxMethod('Bank Transfer');
+    setTxRef('');
+    setTxStatus('cleared');
+    setTxNotes('');
+    setTxFile(null);
+    setError('');
+    setTxModal(true);
+  };
+
+  const openEditTx = (tx: TransactionRecord) => {
+    setEditingTx(tx);
+    setTxType(tx.type);
+    setTxDate(tx.date);
+    setTxAccountId(tx.accountId);
+    setTxPaymentAccountId(tx.paymentAccountId);
+    setTxCategory(tx.category);
+    setTxParty(tx.partyName);
+    setTxAmount(centsToInput(tx.amountCents));
+    setTxMethod(tx.paymentMethod);
+    setTxRef(tx.reference);
+    setTxStatus(tx.status);
+    setTxNotes(tx.notes);
+    setTxFile(null);
+    setError('');
+    setTxModal(true);
+  };
+
+  const saveTx = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      let attachment = undefined;
+      if (txFile) {
+        const contentBase64 = await fileToBase64(txFile);
+        attachment = { originalName: txFile.name, mimeType: txFile.type, contentBase64 };
+      }
+      const payload = {
+        date: txDate,
+        type: txType,
+        accountId: txAccountId,
+        paymentAccountId: txPaymentAccountId,
+        category: txCategory || acctMap.get(txAccountId)?.name || 'General',
+        partyName: txParty,
+        amount: txAmount,
+        paymentMethod: txMethod,
+        reference: txRef,
+        status: txStatus,
+        notes: txNotes,
+        ...(attachment ? { attachment } : {}),
+      };
+      if (editingTx) {
