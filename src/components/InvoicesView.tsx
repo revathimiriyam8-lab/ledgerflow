@@ -240,3 +240,83 @@ export function InvoicesView() {
               <Download className="w-3.5 h-3.5" />
               Export JSON
             </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              Print Invoice
+            </button>
+          </div>
+        </div>
+
+        {/* Printable Invoice Layout */}
+        <div className="bg-white border border-[#E7DFD0] rounded-lg p-8 sm:p-12 print-surface">
+          <div className="flex flex-col sm:flex-row justify-between gap-8 pb-8 border-b border-[#E7DFD0]">
+            <div>
+              <h1 className="font-display text-3xl font-semibold text-[#6D1D2C]">
+                {settings?.businessName || 'LedgerFlow Studio'}
+              </h1>
+              <p className="mt-2 text-xs text-[#564F47] whitespace-pre-line leading-relaxed">
+                {settings?.address}
+              </p>
+              <p className="mt-1 text-xs text-[#564F47]">
+                {settings?.email} · {settings?.phone}
+              </p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-xs uppercase tracking-[0.14em] text-[#937233] font-medium">Invoice</p>
+              <p className="mt-1 font-mono text-2xl font-medium text-[#1F1D1B]">{viewTarget.invoiceNumber}</p>
+              <p className={`mt-1 text-sm font-medium ${statusColorClass(viewTarget.status)}`}>
+                {statusLabel(viewTarget.status)}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 py-8 border-b border-[#E7DFD0]">
+            <div>
+              <p className="text-xs font-medium text-[#6F675E] mb-2">Bill To</p>
+              <p className="font-medium text-[#1F1D1B]">{cust?.company || cust?.name}</p>
+              {cust?.company && cust?.name && <p className="text-sm text-[#564F47]">{cust.name}</p>}
+              <p className="mt-1 text-xs text-[#564F47] whitespace-pre-line">{cust?.billingAddress}</p>
+              <p className="mt-1 text-xs text-[#564F47]">{cust?.email}</p>
+            </div>
+            <div className="sm:text-right space-y-1.5 text-sm">
+              <p><span className="text-[#6F675E]">Issue Date:</span> <span className="font-mono">{formatDate(viewTarget.issueDate, dateFmt)}</span></p>
+              <p><span className="text-[#6F675E]">Due Date:</span> <span className="font-mono">{formatDate(viewTarget.dueDate, dateFmt)}</span></p>
+              <p><span className="text-[#6F675E]">Balance Due:</span> <span className="font-mono font-semibold text-[#6D1D2C]">{formatMoney(viewTarget.balanceDueCents, sym)}</span></p>
+            </div>
+          </div>
+
+          <table className="w-full text-sm mt-8">
+            <thead>
+              <tr className="border-b border-[#1F1D1B] text-left text-xs text-[#564F47]">
+                <th className="py-2.5 font-medium">Description</th>
+                <th className="py-2.5 font-medium text-right w-24">Qty</th>
+                <th className="py-2.5 font-medium text-right w-32">Rate</th>
+                <th className="py-2.5 font-medium text-right w-32">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E7DFD0]">
+              {viewTarget.items.map((it) => (
+                <tr key={it.id}>
+                  <td className="py-3.5 text-[#1F1D1B]">{it.description}</td>
+                  <td className="py-3.5 text-right font-mono text-xs tabular-nums">{it.quantity}</td>
+                  <td className="py-3.5 text-right font-mono text-xs tabular-nums">{formatMoney(it.rateCents, sym)}</td>
+                  <td className="py-3.5 text-right font-mono text-xs font-medium tabular-nums">{formatMoney(it.amountCents, sym)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="mt-8 flex justify-end">
+            <div className="w-full max-w-xs space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-[#6F675E]">Subtotal</span>
+                <span className="font-mono tabular-nums">{formatMoney(viewTarget.subtotalCents, sym)}</span>
+              </div>
+              {viewTarget.discountCents > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[#6F675E]">
+                    Discount ({viewTarget.discountType === 'percent' ? `${viewTarget.discountValue}%` : 'Fixed'})
