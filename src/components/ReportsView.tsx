@@ -398,3 +398,82 @@ export function ReportsView() {
                     {reports.accountsReceivable.items.map((it) => (
                       <tr key={it.id}>
                         <td className="py-2.5 pr-4 font-mono text-[#6D1D2C]">{it.invoiceNumber}</td>
+                        <td className="py-2.5 pr-4 font-medium">{it.customerName}</td>
+                        <td className="py-2.5 pr-4 font-mono">{formatDate(it.dueDate, dateFmt)}</td>
+                        <td className={`py-2.5 pr-4 text-right font-mono ${it.daysPastDue > 0 ? 'text-[#8C2332]' : ''}`}>{it.daysPastDue}</td>
+                        <td className="py-2.5 text-right font-mono font-medium tabular-nums">{formatMoney(it.balanceDueCents, sym)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {tab === 'ap' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pb-5 border-b border-[#E7DFD0] text-xs">
+                  <div><p className="text-[#6F675E]">Current</p><p className="font-mono text-base font-medium tabular-nums">{formatMoney(reports.accountsPayable.buckets.current, sym)}</p></div>
+                  <div><p className="text-[#6F675E]">1–30 Days</p><p className="font-mono text-base font-medium tabular-nums">{formatMoney(reports.accountsPayable.buckets.days1_30, sym)}</p></div>
+                  <div><p className="text-[#6F675E]">31–60 Days</p><p className="font-mono text-base font-medium tabular-nums">{formatMoney(reports.accountsPayable.buckets.days31_60, sym)}</p></div>
+                  <div><p className="text-[#6F675E]">61–90 Days</p><p className="font-mono text-base font-medium tabular-nums">{formatMoney(reports.accountsPayable.buckets.days61_90, sym)}</p></div>
+                  <div><p className="text-[#6F675E]">Total AP</p><p className="font-mono text-base font-semibold text-[#937233] tabular-nums">{formatMoney(reports.accountsPayable.totalPayableCents, sym)}</p></div>
+                </div>
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E7DFD0] text-left text-[#6F675E]">
+                      <th className="py-2 pr-4">Bill</th>
+                      <th className="py-2 pr-4">Vendor</th>
+                      <th className="py-2 pr-4">Due Date</th>
+                      <th className="py-2 pr-4 text-right">Days Past Due</th>
+                      <th className="py-2 text-right">Balance Due</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F2ECE1]">
+                    {reports.accountsPayable.items.map((it) => (
+                      <tr key={it.id}>
+                        <td className="py-2.5 pr-4 font-mono text-[#6D1D2C]">{it.billNumber}</td>
+                        <td className="py-2.5 pr-4 font-medium">{it.vendorName}</td>
+                        <td className="py-2.5 pr-4 font-mono">{formatDate(it.dueDate, dateFmt)}</td>
+                        <td className={`py-2.5 pr-4 text-right font-mono ${it.daysPastDue > 0 ? 'text-[#8C2332]' : ''}`}>{it.daysPastDue}</td>
+                        <td className="py-2.5 text-right font-mono font-medium tabular-nums">{formatMoney(it.balanceDueCents, sym)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {tab === 'tax' && (
+              <div className="max-w-xl space-y-4 text-sm">
+                <div className="flex justify-between py-2.5 border-b border-[#F2ECE1]">
+                  <span className="text-[#564F47]">Taxable Sales ({reports.taxSummary.invoiceCount} invoices)</span>
+                  <span className="font-mono tabular-nums">{formatMoney(reports.taxSummary.taxableSalesCents, sym)}</span>
+                </div>
+                <div className="flex justify-between py-2.5 border-b border-[#F2ECE1]">
+                  <span className="text-[#1F1D1B] font-medium">Sales Tax Collected</span>
+                  <span className="font-mono tabular-nums">{formatMoney(reports.taxSummary.taxCollectedCents, sym)}</span>
+                </div>
+                <div className="flex justify-between py-2.5 border-b border-[#F2ECE1]">
+                  <span className="text-[#564F47]">Taxable Purchases ({reports.taxSummary.billCount} bills)</span>
+                  <span className="font-mono tabular-nums">{formatMoney(reports.taxSummary.taxablePurchasesCents, sym)}</span>
+                </div>
+                <div className="flex justify-between py-2.5 border-b border-[#F2ECE1]">
+                  <span className="text-[#1F1D1B] font-medium">Tax Paid on Bills</span>
+                  <span className="font-mono tabular-nums">{formatMoney(reports.taxSummary.taxPaidOnBillsCents, sym)}</span>
+                </div>
+                <div className="flex justify-between pt-3 border-t-2 border-[#6D1D2C] font-semibold">
+                  <span>Net Tax Position (Collected − Paid)</span>
+                  <span className="font-mono text-lg text-[#6D1D2C] tabular-nums">{formatMoney(reports.taxSummary.netTaxLiabilityCents, sym)}</span>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        <p className="mt-10 pt-5 border-t border-[#E7DFD0] text-xs text-[#6F675E]">
+          {reports?.disclaimer || 'Calculated management reports generated from local double-entry records. Not audited financial statements or professional tax advice.'}
+        </p>
+      </div>
+    </div>
+  );
+}
