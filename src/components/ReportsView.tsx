@@ -78,3 +78,83 @@ export function ReportsView() {
             type="button"
             onClick={() => triggerDownload(exportUrl('csv'), `ledgerflow-${tab}.csv`)}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-white border border-[#D8CCB7] hover:bg-[#F2ECE1] rounded-md cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerDownload(exportUrl('json'), `ledgerflow-${tab}.json`)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-white border border-[#D8CCB7] hover:bg-[#F2ECE1] rounded-md cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            Print
+          </button>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="no-print space-y-3">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F2ECE1] rounded-md">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 cursor-pointer ${
+                tab === t.id ? 'bg-white text-[#1F1D1B]' : 'text-[#564F47] hover:text-[#1F1D1B]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <label className="text-[#6F675E]">From</label>
+            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#D8CCB7] rounded-md" />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-[#6F675E]">To</label>
+            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#D8CCB7] rounded-md" />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => applyPreset('month')} className="px-2.5 py-1.5 border border-[#D8CCB7] bg-white rounded hover:bg-[#F2ECE1] cursor-pointer">Dec 2026</button>
+            <button type="button" onClick={() => applyPreset('q4')} className="px-2.5 py-1.5 border border-[#D8CCB7] bg-white rounded hover:bg-[#F2ECE1] cursor-pointer">Q4 2026</button>
+            <button type="button" onClick={() => applyPreset('year')} className="px-2.5 py-1.5 border border-[#D8CCB7] bg-white rounded hover:bg-[#F2ECE1] cursor-pointer">FY 2026</button>
+            <button type="button" onClick={() => applyPreset('all')} className="px-2.5 py-1.5 border border-[#D8CCB7] bg-white rounded hover:bg-[#F2ECE1] cursor-pointer">All Time</button>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div className="px-4 py-3 text-sm text-[#8C2332] bg-[#FAF2F4] border border-[#E4BCC6] rounded-md">{error}</div>
+      )}
+
+      {/* Printable Report Surface */}
+      <div className="bg-white border border-[#E7DFD0] rounded-lg p-6 sm:p-10 print-surface">
+        <div className="pb-6 mb-6 border-b border-[#E7DFD0] flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p className="text-xs uppercase tracking-[0.12em] text-[#937233] font-medium">
+              {settings?.businessName || 'LedgerFlow'}
+            </p>
+            <h2 className="font-display text-2xl font-medium text-[#1F1D1B] mt-1">
+              {TABS.find((t) => t.id === tab)?.label}
+            </h2>
+          </div>
+          <p className="text-xs font-mono text-[#6F675E]">
+            {fromDate || toDate ? `${fromDate || 'Inception'} to ${toDate || 'Present'}` : 'All recorded periods'}
+          </p>
+        </div>
+
+        {loading || !reports ? (
+          <p className="py-12 text-center text-sm text-[#6F675E]">Calculating statement...</p>
