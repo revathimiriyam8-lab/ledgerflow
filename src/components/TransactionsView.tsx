@@ -232,3 +232,81 @@ export function TransactionsView() {
     }
   };
 
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-medium text-[#1F1D1B] tracking-tight">
+            Transactions &amp; Journal
+          </h1>
+          <p className="mt-1 text-sm text-[#564F47]">
+            Every transaction posts a balanced double-entry journal record automatically.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => triggerDownload('/api/export/transactions?format=csv', 'ledgerflow-transactions.csv')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#3B3630] bg-white border border-[#D8CCB7] hover:bg-[#F2ECE1] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={openNewJe}
+            className="px-3.5 py-2 text-xs font-medium text-[#6D1D2C] bg-[#FAF2F4] border border-[#E4BCC6] hover:bg-[#F3E0E5] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            New Journal Entry
+          </button>
+          <button
+            type="button"
+            onClick={() => openNewTx('expense')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Record Transaction
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="px-4 py-3 text-sm text-[#8C2332] bg-[#FAF2F4] border border-[#E4BCC6] rounded-md">
+          {error}
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="inline-flex items-center gap-1 p-1 bg-[#F2ECE1] rounded-md self-start">
+          <button
+            type="button"
+            onClick={() => setTab('transactions')}
+            className={`px-4 py-1.5 text-xs font-medium rounded cursor-pointer ${
+              tab === 'transactions' ? 'bg-white text-[#1F1D1B]' : 'text-[#564F47]'
+            }`}
+          >
+            Transactions ({transactions.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('journal')}
+            className={`px-4 py-1.5 text-xs font-medium rounded cursor-pointer ${
+              tab === 'journal' ? 'bg-white text-[#1F1D1B]' : 'text-[#564F47]'
+            }`}
+          >
+            Double-Entry Journal ({entries.length})
+          </button>
+        </div>
+
+        {tab === 'transactions' && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="px-3 py-2 text-xs bg-white border border-[#D8CCB7] rounded-md"
+            >
+              <option value="all">All Types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
