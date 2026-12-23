@@ -238,3 +238,83 @@ export function ReportsView() {
                     <span>Total Liabilities</span>
                     <span className="font-mono tabular-nums">{formatMoney(reports.balanceSheet.totalLiabilitiesCents, sym)}</span>
                   </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold pb-2 border-b border-[#1F1D1B]">Equity</h3>
+                  <div className="divide-y divide-[#F2ECE1]">
+                    {reports.balanceSheet.equity.map((l) => (
+                      <div key={l.accountId} className="py-2.5 flex justify-between text-sm">
+                        <span><span className="font-mono text-xs text-[#6F675E] mr-2">{l.code}</span>{l.name}</span>
+                        <span className="font-mono tabular-nums">{formatMoney(l.amountCents, sym)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="py-2.5 border-t border-[#D8CCB7] flex justify-between font-semibold text-sm">
+                    <span>Total Liabilities &amp; Equity</span>
+                    <span className="font-mono tabular-nums">{formatMoney(reports.balanceSheet.totalLiabilitiesAndEquityCents, sym)}</span>
+                  </div>
+                </div>
+
+                <p className={`text-xs font-medium ${reports.balanceSheet.isBalanced ? 'text-[#215A3E]' : 'text-[#8C2332]'}`}>
+                  {reports.balanceSheet.isBalanced
+                    ? 'Accounting equation balanced: Assets equal Liabilities plus Equity.'
+                    : `Variance detected: ${formatMoney(reports.balanceSheet.differenceCents, sym)}`}
+                </p>
+              </div>
+            )}
+
+            {tab === 'cash-flow' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pb-6 border-b border-[#E7DFD0]">
+                  <div><p className="text-xs text-[#6F675E]">Opening Cash</p><p className="font-mono text-lg font-medium tabular-nums">{formatMoney(reports.cashFlow.openingCashCents, sym)}</p></div>
+                  <div><p className="text-xs text-[#6F675E]">Operating Net</p><p className="font-mono text-lg font-medium tabular-nums">{formatMoney(reports.cashFlow.netOperatingCents, sym)}</p></div>
+                  <div><p className="text-xs text-[#6F675E]">Financing Net</p><p className="font-mono text-lg font-medium tabular-nums">{formatMoney(reports.cashFlow.netFinancingCents, sym)}</p></div>
+                  <div><p className="text-xs text-[#6F675E]">Closing Cash</p><p className="font-mono text-lg font-semibold text-[#6D1D2C] tabular-nums">{formatMoney(reports.cashFlow.closingCashCents, sym)}</p></div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E7DFD0] text-left text-[#6F675E]">
+                        <th className="py-2 pr-4">Date</th>
+                        <th className="py-2 pr-4">Entry</th>
+                        <th className="py-2 pr-4">Activity</th>
+                        <th className="py-2 pr-4">Description</th>
+                        <th className="py-2 text-right">Cash Impact</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F2ECE1]">
+                      {reports.cashFlow.lines.map((l, i) => (
+                        <tr key={i}>
+                          <td className="py-2 pr-4 font-mono">{formatDate(l.date, dateFmt)}</td>
+                          <td className="py-2 pr-4 font-mono text-[#6D1D2C]">{l.entryNumber}</td>
+                          <td className="py-2 pr-4">{l.section}</td>
+                          <td className="py-2 pr-4">{l.description}</td>
+                          <td className={`py-2 text-right font-mono tabular-nums ${l.amountCents >= 0 ? 'text-[#215A3E]' : 'text-[#8C2332]'}`}>
+                            {formatMoney(l.amountCents, sym)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {tab === 'trial-balance' && (
+              <div className="space-y-4">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-[#1F1D1B] text-left text-xs text-[#564F47]">
+                        <th className="py-2.5 pr-4">Code</th>
+                        <th className="py-2.5 pr-4">Account</th>
+                        <th className="py-2.5 pr-4">Category</th>
+                        <th className="py-2.5 pr-4 text-right">Debit</th>
+                        <th className="py-2.5 text-right">Credit</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F2ECE1]">
+                      {reports.trialBalance.rows.map((r) => (
+                        <tr key={r.accountId}>
+                          <td className="py-2.5 pr-4 font-mono text-xs text-[#6F675E]">{r.code}</td>
