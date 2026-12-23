@@ -46,3 +46,51 @@ export default function App() {
     setUser(null);
     setAuthView('none');
     setActiveSection('dashboard');
+  };
+
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center">
+        <p className="font-display text-2xl text-[#6D1D2C]">LedgerFlow</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    if (authView !== 'none') {
+      return (
+        <AuthModal
+          initialMode={authView}
+          onBack={() => setAuthView('none')}
+          onAuthenticated={(authedUser, bizName) => {
+            setUser(authedUser);
+            setBusinessName(bizName);
+            setAuthView('none');
+            setActiveSection('dashboard');
+          }}
+        />
+      );
+    }
+    return <LandingPage onOpenAuth={(mode) => setAuthView(mode)} />;
+  }
+
+  return (
+    <AppShell
+      active={activeSection}
+      onSelect={setActiveSection}
+      user={user}
+      businessName={businessName}
+      onLogout={handleLogout}
+    >
+      {activeSection === 'dashboard' && <DashboardView onNavigate={setActiveSection} />}
+      {activeSection === 'accounts' && <AccountsView />}
+      {activeSection === 'transactions' && <TransactionsView />}
+      {activeSection === 'invoices' && <InvoicesView />}
+      {activeSection === 'bills' && <BillsVendorsView />}
+      {activeSection === 'customers' && <CustomersView />}
+      {activeSection === 'budgets' && <BudgetsView />}
+      {activeSection === 'reports' && <ReportsView />}
+      {activeSection === 'settings' && <SettingsView onBusinessNameChange={setBusinessName} />}
+    </AppShell>
+  );
+}
