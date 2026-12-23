@@ -159,3 +159,84 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
 
             <article className="bg-white border border-[#E7DFD0] rounded-lg p-8 flex flex-col justify-between">
               <div>
+                <div className="text-[#6D1D2C] mb-4">
+                  <Landmark className="w-5 h-5" />
+                </div>
+                <h3 className="font-display text-xl font-medium text-[#1F1D1B] mb-2">
+                  02. Chart of Accounts
+                </h3>
+                <p className="text-sm leading-relaxed text-[#564F47]">
+                  Organize Assets, Liabilities, Equity, Revenue, and Expenses with codes, descriptions, archiving, and live balances computed directly from posted journal lines.
+                </p>
+              </div>
+              <p className="mt-6 text-xs text-[#6F675E]">
+                Debit & credit normal balance rules
+              </p>
+            </article>
+
+            <article className="bg-white border border-[#E7DFD0] rounded-lg p-8 flex flex-col justify-between">
+              <div>
+                <div className="text-[#6D1D2C] mb-4">
+                  <BookOpenCheck className="w-5 h-5" />
+                </div>
+                <h3 className="font-display text-xl font-medium text-[#1F1D1B] mb-2">
+                  03. Transactions & Bills
+                </h3>
+                <p className="text-sm leading-relaxed text-[#564F47]">
+                  Record income, expenses, vendor bills, and partial settlements. Attach local receipt files and post balanced manual journal entries with live difference checking.
+                </p>
+              </div>
+              <p className="mt-6 text-xs text-[#6F675E]">
+                Vendors · Customers · Local receipts
+              </p>
+            </article>
+
+            <article id="reports" className="md:col-span-2 bg-white border border-[#E7DFD0] rounded-lg overflow-hidden grid grid-cols-1 sm:grid-cols-2">
+              <div className="min-h-[240px] bg-[#292521]">
+                <img
+                  src={REPORTS_IMG}
+                  alt="Business owner reviewing financial statements in a warm plaster studio office"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-8 flex flex-col justify-between">
+                <div>
+                  <div className="text-[#6D1D2C] mb-4">
+                    <PieChart className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-xl font-medium text-[#1F1D1B] mb-2">
+                    04. Budgets & Financial Statements
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#564F47]">
+                    Monitor monthly, quarterly, and annual budgets with threshold alerts. Generate Profit & Loss, Balance Sheet, Cash Flow, Trial Balance, General Ledger, AR/AP aging, and Tax Summary reports with CSV, JSON, and print export.
+                  </p>
+                </div>
+                <p className="mt-6 text-xs text-[#6F675E]">
+                  CSV · JSON · Print layouts
+                </p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {/* Double-entry precision band */}
+        <section id="accounting" className="border-t border-b border-[#E7DFD0] bg-[#F2ECE1]">
+          <div className="mx-auto max-w-6xl px-6 py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7">
+              <p className="text-xs font-medium tracking-[0.14em] uppercase text-[#937233] mb-3">
+                Accounting Integrity
+              </p>
+              <h2 className="font-display text-3xl font-medium text-[#1F1D1B] tracking-tight mb-4">
+                Every transaction updates the ledger cleanly on both sides.
+              </h2>
+              <p className="text-sm leading-relaxed text-[#564F47] max-w-2xl mb-4">
+                Sending an invoice debits Accounts Receivable and credits Revenue and Sales Tax Payable. Recording a payment moves the balance into your selected cash account. Every monetary figure uses exact fixed-point integer arithmetic so totals never drift by a penny.
+              </p>
+              <div className="inline-flex items-start gap-2.5 text-xs text-[#564F47] mt-2">
+                <ShieldCheck className="w-4 h-4 text-[#6D1D2C] mt-0.5 shrink-0" />
+                <span>
+                  Calculated management reports and local JSON authentication are built for small-business tracking and demonstration purposes — not a substitute for audited statements or licensed tax advice.
+                </span>
+              </div>
+            </div>
