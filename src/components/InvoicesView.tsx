@@ -481,3 +481,84 @@ export function InvoicesView() {
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-[#3B3630] mb-1">Customer</label>
+                  <select required value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+                    {customers.map((c) => <option key={c.id} value={c.id}>{c.company || c.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Issue Date</label>
+                  <input type="date" required value={issueDate} onChange={(e) => setIssueDate(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Due Date</label>
+                  <input type="date" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+
+              <div className="border border-[#E7DFD0] rounded-md overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-[#FAF7F2] border-b border-[#E7DFD0] text-[#6F675E]">
+                    <tr>
+                      <th className="py-2 px-3 text-left font-medium">Description</th>
+                      <th className="py-2 px-2 text-left font-medium w-40">Revenue Account</th>
+                      <th className="py-2 px-2 text-right font-medium w-20">Qty</th>
+                      <th className="py-2 px-2 text-right font-medium w-24">Rate</th>
+                      <th className="w-8" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F2ECE1]">
+                    {items.map((it, idx) => (
+                      <tr key={idx}>
+                        <td className="p-2">
+                          <input required value={it.description} onChange={(e) => { const next = [...items]; next[idx].description = e.target.value; setItems(next); }} className="w-full px-2 py-1.5 border border-[#D8CCB7] rounded bg-[#FDFBF8]" placeholder="Service or item" />
+                        </td>
+                        <td className="p-2">
+                          <select value={it.accountId} onChange={(e) => { const next = [...items]; next[idx].accountId = e.target.value; setItems(next); }} className="w-full px-2 py-1.5 border border-[#D8CCB7] rounded bg-[#FDFBF8]">
+                            {revAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
+                          </select>
+                        </td>
+                        <td className="p-2">
+                          <input required value={it.quantity} onChange={(e) => { const next = [...items]; next[idx].quantity = e.target.value; setItems(next); }} className="w-full px-2 py-1.5 text-right font-mono border border-[#D8CCB7] rounded bg-[#FDFBF8]" />
+                        </td>
+                        <td className="p-2">
+                          <input required value={it.rate} onChange={(e) => { const next = [...items]; next[idx].rate = e.target.value; setItems(next); }} placeholder="0.00" className="w-full px-2 py-1.5 text-right font-mono border border-[#D8CCB7] rounded bg-[#FDFBF8]" />
+                        </td>
+                        <td className="p-2">
+                          {items.length > 1 && (
+                            <button type="button" onClick={() => setItems(items.filter((_, i) => i !== idx))} className="text-[#8F887F] hover:text-[#8C2332] cursor-pointer">
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <button type="button" onClick={() => setItems([...items, { description: '', quantity: '1', rate: '', accountId: revAccounts[0]?.id || '' }])} className="text-xs font-medium text-[#6D1D2C] hover:underline cursor-pointer">
+                + Add line item
+              </button>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Status</label>
+                  <select value={invStatus} onChange={(e) => setInvStatus(e.target.value as 'draft' | 'sent')} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+                    <option value="sent">Sent (Post to AR)</option>
+                    <option value="draft">Draft</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Discount Type</label>
+                  <select value={discountType} onChange={(e) => setDiscountType(e.target.value as 'percent' | 'fixed')} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+                    <option value="percent">Percent (%)</option>
+                    <option value="fixed">Fixed ({sym})</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Discount Value</label>
+                  <input value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Tax Rate (%)</label>
+                  <input value={taxRatePercent} onChange={(e) => setTaxRatePercent(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
