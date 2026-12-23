@@ -544,3 +544,81 @@ export function TransactionsView() {
                   >
                     {categoryAccounts.map((a) => (
                       <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Payment Account</label>
+                  <select
+                    required
+                    value={txPaymentAccountId}
+                    onChange={(e) => setTxPaymentAccountId(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]"
+                  >
+                    {paymentAccounts.map((a) => (
+                      <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Payee / Customer</label>
+                  <input required value={txParty} onChange={(e) => setTxParty(e.target.value)} placeholder="Studio Supplier" className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Category Label</label>
+                  <input required value={txCategory} onChange={(e) => setTxCategory(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Method</label>
+                  <select value={txMethod} onChange={(e) => setTxMethod(e.target.value as TransactionRecord['paymentMethod'])} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+                    {['Bank Transfer', 'ACH', 'Credit Card', 'Check', 'Cash', 'Other'].map((m) => (
+                      <option key={m} value={m}>{m}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Status</label>
+                  <select value={txStatus} onChange={(e) => setTxStatus(e.target.value as TransactionRecord['status'])} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+                    <option value="cleared">Cleared</option>
+                    <option value="reconciled">Reconciled</option>
+                    <option value="pending">Pending</option>
+                    <option value="void">Void</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Reference</label>
+                  <input value={txRef} onChange={(e) => setTxRef(e.target.value)} placeholder="REC-104" className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#3B3630] mb-1">Notes</label>
+                <textarea rows={2} value={txNotes} onChange={(e) => setTxNotes(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#3B3630] mb-1">
+                  Attachment (local file reference: PDF, PNG, JPG, CSV, TXT, JSON — max 5 MB)
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.csv,.txt,.json"
+                  onChange={(e) => setTxFile(e.target.files?.[0] || null)}
+                  className="text-xs text-[#564F47]"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-3">
+                <button type="button" onClick={() => setTxModal(false)} className="px-4 py-2 text-sm font-medium border border-[#D8CCB7] rounded-md hover:bg-[#F2ECE1] cursor-pointer">
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md disabled:opacity-60 cursor-pointer">
+                  {saving ? 'Saving...' : 'Save Transaction'}
+                </button>
+              </div>
