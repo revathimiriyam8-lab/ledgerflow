@@ -79,3 +79,83 @@ export function InvoicesView() {
   const cashAccounts = accounts.filter((a) => a.isCashAccount);
 
   const openCreate = () => {
+    setEditing(null);
+    setCustomerId(customers[0]?.id || '');
+    setIssueDate('2026-12-20');
+    setDueDate('2027-01-19');
+    setInvStatus('sent');
+    setDiscountType('percent');
+    setDiscountValue('0');
+    setTaxRatePercent(settings?.defaultTaxRatePercent || '8.25');
+    setNotes(settings?.invoiceFooterNote || '');
+    setItems([{ description: '', quantity: '1', rate: '', accountId: revAccounts[0]?.id || '' }]);
+    setError('');
+    setModalOpen(true);
+  };
+
+  const openEdit = (inv: Invoice) => {
+    setEditing(inv);
+    setCustomerId(inv.customerId);
+    setIssueDate(inv.issueDate);
+    setDueDate(inv.dueDate);
+    setInvStatus(inv.status === 'draft' ? 'draft' : 'sent');
+    setDiscountType(inv.discountType);
+    setDiscountValue(inv.discountValue);
+    setTaxRatePercent(inv.taxRatePercent);
+    setNotes(inv.notes);
+    setItems(
+      inv.items.map((it) => ({
+        description: it.description,
+        quantity: it.quantity,
+        rate: centsToInput(it.rateCents),
+        accountId: it.accountId,
+      }))
+    );
+    setError('');
+    setModalOpen(true);
+  };
+
+  // Preview math in cents
+  const subtotalPreview = items.reduce(
+    (s, it) => s + Math.round((Number(it.quantity) || 0) * Math.round((Number(it.rate) || 0) * 100)),
+    0
+  );
+  const discountPreview =
+    discountType === 'percent'
+      ? Math.round((subtotalPreview * (Number(discountValue) || 0)) / 100)
+      : Math.min(subtotalPreview, Math.round((Number(discountValue) || 0) * 100));
+  const taxablePreview = Math.max(0, subtotalPreview - discountPreview);
+  const taxPreview = Math.round((taxablePreview * (Number(taxRatePercent) || 0)) / 100);
+  const totalPreview = taxablePreview + taxPreview;
+
+  const saveInvoice = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const payload = {
+        customerId,
+        issueDate,
+        dueDate,
+        status: invStatus,
+        discountType,
+        discountValue,
+        taxRatePercent,
+        notes,
+        items: items.map((it) => ({
+          description: it.description,
+          quantity: it.quantity,
+          rate: it.rate,
+          accountId: it.accountId || revAccounts[0]?.id,
+        })),
+      };
+      if (editing) {
+        await apiRequest(`/api/invoices/${editing.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      } else {
+        await apiRequest('/api/invoices', { method: 'POST', body: JSON.stringify(payload) });
+      }
+      setModalOpen(false);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save invoice.');
+    } finally {
