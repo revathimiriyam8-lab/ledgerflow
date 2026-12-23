@@ -622,3 +622,81 @@ export function TransactionsView() {
                   {saving ? 'Saving...' : 'Save Transaction'}
                 </button>
               </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Double-Entry Journal Modal */}
+      {jeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="w-full max-w-2xl bg-white border border-[#E7DFD0] rounded-lg p-6 my-8">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h2 className="font-display text-xl font-medium text-[#1F1D1B]">New Double-Entry Journal</h2>
+                <p className="text-xs text-[#6F675E]">Total debits must equal total credits before posting.</p>
+              </div>
+              <button type="button" onClick={() => setJeModal(false)} className="text-[#6F675E] hover:text-[#1F1D1B] cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={saveJe} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Date</label>
+                  <input type="date" required value={jeDate} onChange={(e) => setJeDate(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Reference</label>
+                  <input value={jeRef} onChange={(e) => setJeRef(e.target.value)} placeholder="ADJ-2026-01" className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Description</label>
+                  <input required value={jeDesc} onChange={(e) => setJeDesc(e.target.value)} placeholder="Depreciation or transfer" className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+
+              <div className="border border-[#E7DFD0] rounded-md overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-[#FAF7F2] border-b border-[#E7DFD0] text-[#6F675E]">
+                    <tr>
+                      <th className="py-2 px-3 text-left font-medium">Account</th>
+                      <th className="py-2 px-2 text-left font-medium">Line Memo</th>
+                      <th className="py-2 px-2 text-right font-medium w-28">Debit</th>
+                      <th className="py-2 px-2 text-right font-medium w-28">Credit</th>
+                      <th className="w-8" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F2ECE1]">
+                    {jeLines.map((line, idx) => (
+                      <tr key={idx}>
+                        <td className="p-2">
+                          <select
+                            required
+                            value={line.accountId}
+                            onChange={(e) => {
+                              const next = [...jeLines];
+                              next[idx] = { ...next[idx], accountId: e.target.value };
+                              setJeLines(next);
+                            }}
+                            className="w-full px-2 py-1.5 border border-[#D8CCB7] rounded bg-[#FDFBF8]"
+                          >
+                            {accounts.map((a) => (
+                              <option key={a.id} value={a.id}>{a.code} {a.name}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="p-2">
+                          <input
+                            value={line.description}
+                            onChange={(e) => {
+                              const next = [...jeLines];
+                              next[idx] = { ...next[idx], description: e.target.value };
+                              setJeLines(next);
+                            }}
+                            className="w-full px-2 py-1.5 border border-[#D8CCB7] rounded bg-[#FDFBF8]"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <input
