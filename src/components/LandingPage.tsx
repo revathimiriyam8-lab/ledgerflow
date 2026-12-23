@@ -240,3 +240,83 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
                 </span>
               </div>
             </div>
+
+            <div className="lg:col-span-5 bg-white border border-[#E7DFD0] rounded-lg p-6">
+              <p className="text-xs font-medium text-[#6F675E] mb-4">Sample Balanced Posting · INV-2026-0002</p>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-[#E7DFD0] text-left text-xs text-[#6F675E]">
+                    <th className="pb-2 font-medium">Account</th>
+                    <th className="pb-2 font-medium text-right">Debit</th>
+                    <th className="pb-2 font-medium text-right">Credit</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs tabular-nums">
+                  <tr className="border-b border-[#F2ECE1]">
+                    <td className="py-2.5 font-sans text-[#1F1D1B]">1200 Accounts Receivable</td>
+                    <td className="py-2.5 text-right text-[#1F1D1B]">$13,574.55</td>
+                    <td className="py-2.5 text-right text-[#8F887F]">—</td>
+                  </tr>
+                  <tr className="border-b border-[#F2ECE1]">
+                    <td className="py-2.5 font-sans text-[#1F1D1B]">4000 Design Revenue</td>
+                    <td className="py-2.5 text-right text-[#8F887F]">—</td>
+                    <td className="py-2.5 text-right text-[#1F1D1B]">$9,310.00</td>
+                  </tr>
+                  <tr className="border-b border-[#F2ECE1]">
+                    <td className="py-2.5 font-sans text-[#1F1D1B]">4100 Procurement Fees</td>
+                    <td className="py-2.5 text-right text-[#8F887F]">—</td>
+                    <td className="py-2.5 text-right text-[#1F1D1B]">$3,230.00</td>
+                  </tr>
+                  <tr className="border-b border-[#E7DFD0]">
+                    <td className="py-2.5 font-sans text-[#1F1D1B]">2100 Sales Tax Payable</td>
+                    <td className="py-2.5 text-right text-[#8F887F]">—</td>
+                    <td className="py-2.5 text-right text-[#1F1D1B]">$1,034.55</td>
+                  </tr>
+                  <tr className="font-semibold text-[#6D1D2C]">
+                    <td className="pt-3 font-sans">Totals (Balanced)</td>
+                    <td className="pt-3 text-right">$13,574.55</td>
+                    <td className="pt-3 text-right">$13,574.55</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* Bottom CTA */}
+        <section className="mx-auto max-w-6xl px-6 py-20 text-center">
+          <h2 className="font-display text-3xl font-medium text-[#1F1D1B] mb-4" style={{ textWrap: 'balance' }}>
+            Explore the seeded studio ledger or start with clean books.
+          </h2>
+          <p className="text-sm text-[#564F47] max-w-lg mx-auto mb-8">
+            Sign in with the demonstration workspace for Alder &amp; Pine Studio to review six months of realistic invoices, bills, budgets, and reports.
+          </p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => onOpenAuth('register')}
+              className="px-6 py-3 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md transition-colors cursor-pointer"
+            >
+              Create Account
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenAuth('login')}
+              className="px-6 py-3 text-sm font-medium text-[#1F1D1B] border border-[#D8CCB7] bg-white hover:bg-[#F2ECE1] rounded-md transition-colors cursor-pointer"
+            >
+              Sign In
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-[#E7DFD0] bg-[#FAF7F2]">
+        <div className="mx-auto max-w-6xl px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6F675E]">
+          <p className="font-display text-base font-medium text-[#6D1D2C]">LedgerFlow</p>
+          <p>Local JSON demonstration platform · Not audited statements or tax advice</p>
+          <p>© 2026 LedgerFlow</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
