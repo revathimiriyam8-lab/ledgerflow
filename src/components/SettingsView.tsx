@@ -64,3 +64,68 @@ export function SettingsView({ onBusinessNameChange }: SettingsViewProps) {
     try {
       await apiRequest('/api/reset-sample', { method: 'POST' });
       const res = await apiRequest<{ settings: BusinessSettings }>('/api/settings');
+      setSettings(res.settings);
+      setMessage('Sample accounting records reloaded.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reset sample records.');
+    }
+  };
+
+  if (!settings) {
+    return <p className="text-sm text-[#6F675E]">Loading settings...</p>;
+  }
+
+  return (
+    <div className="space-y-8 max-w-3xl">
+      <div>
+        <h1 className="font-display text-3xl font-medium text-[#1F1D1B] tracking-tight">Settings</h1>
+        <p className="mt-1 text-sm text-[#564F47]">Configure business profile, tax defaults, invoice numbering, and local JSON backups.</p>
+      </div>
+
+      {message && <div className="px-4 py-3 text-sm text-[#215A3E] bg-[#EDF5F0] border border-[#C6DFCF] rounded-md">{message}</div>}
+      {error && <div className="px-4 py-3 text-sm text-[#8C2332] bg-[#FAF2F4] border border-[#E4BCC6] rounded-md">{error}</div>}
+
+      <form onSubmit={save} className="bg-white border border-[#E7DFD0] rounded-lg p-6 space-y-6">
+        <h2 className="font-display text-lg font-medium text-[#1F1D1B] pb-3 border-b border-[#F2ECE1]">Business Profile</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-[#3B3630] mb-1">Business Name</label>
+            <input value={settings.businessName} onChange={(e) => setSettings({ ...settings, businessName: e.target.value })} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#3B3630] mb-1">Legal Name</label>
+            <input value={settings.legalName} onChange={(e) => setSettings({ ...settings, legalName: e.target.value })} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#3B3630] mb-1">Email</label>
+            <input type="email" value={settings.email} onChange={(e) => setSettings({ ...settings, email: e.target.value })} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#3B3630] mb-1">Phone</label>
+            <input value={settings.phone} onChange={(e) => setSettings({ ...settings, phone: e.target.value })} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-[#3B3630] mb-1">Address</label>
+          <textarea rows={2} value={settings.address} onChange={(e) => setSettings({ ...settings, address: e.target.value })} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+        </div>
+
+        <h2 className="font-display text-lg font-medium text-[#1F1D1B] pt-4 pb-3 border-b border-[#F2ECE1]">Preferences &amp; Tax</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-[#3B3630] mb-1">Currency</label>
+            <select value={settings.currency} onChange={(e) => setSettings({ ...settings, currency: e.target.value as BusinessSettings['currency'] })} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+              {['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR'].map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#3B3630] mb-1">Date Format</label>
+            <select value={settings.dateFormat} onChange={(e) => setSettings({ ...settings, dateFormat: e.target.value as BusinessSettings['dateFormat'] })} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]">
+              <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+              <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+              <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#3B3630] mb-1">Default Tax Rate (%)</label>
+            <input value={settings.defaultTaxRatePercent} onChange={(e) => setSettings({ ...settings, defaultTaxRatePercent: e.target.value })} className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
