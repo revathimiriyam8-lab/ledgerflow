@@ -154,3 +154,81 @@ export function TransactionsView() {
         ...(attachment ? { attachment } : {}),
       };
       if (editingTx) {
+        await apiRequest(`/api/transactions/${editingTx.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      } else {
+        await apiRequest('/api/transactions', { method: 'POST', body: JSON.stringify(payload) });
+      }
+      setTxModal(false);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save transaction.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteTx = async (id: string) => {
+    setError('');
+    try {
+      await apiRequest(`/api/transactions/${id}`, { method: 'DELETE' });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete transaction.');
+    }
+  };
+
+  // Manual Journal balance math (live preview)
+  const jeDebitTotal = jeLines.reduce((sum, l) => sum + Math.round((Number(l.debit) || 0) * 100), 0);
+  const jeCreditTotal = jeLines.reduce((sum, l) => sum + Math.round((Number(l.credit) || 0) * 100), 0);
+  const jeBalanced = jeDebitTotal > 0 && jeDebitTotal === jeCreditTotal;
+
+  const openNewJe = () => {
+    setJeDate('2026-12-20');
+    setJeRef('');
+    setJeDesc('');
+    setJeLines([
+      { accountId: accounts[0]?.id || '', description: '', debit: '', credit: '' },
+      { accountId: accounts[1]?.id || '', description: '', debit: '', credit: '' },
+    ]);
+    setError('');
+    setJeModal(true);
+  };
+
+  const saveJe = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      await apiRequest('/api/journal', {
+        method: 'POST',
+        body: JSON.stringify({
+          date: jeDate,
+          reference: jeRef,
+          description: jeDesc,
+          lines: jeLines.map((l) => ({
+            accountId: l.accountId,
+            description: l.description || jeDesc,
+            debit: l.debit || '0',
+            credit: l.credit || '0',
+          })),
+        }),
+      });
+      setJeModal(false);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Journal entry rejected.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const voidJe = async (id: string) => {
+    setError('');
+    try {
+      await apiRequest(`/api/journal/${id}/void`, { method: 'POST' });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not void journal entry.');
+    }
+  };
+
