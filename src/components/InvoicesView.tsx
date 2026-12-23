@@ -320,3 +320,84 @@ export function InvoicesView() {
                 <div className="flex justify-between">
                   <span className="text-[#6F675E]">
                     Discount ({viewTarget.discountType === 'percent' ? `${viewTarget.discountValue}%` : 'Fixed'})
+                  </span>
+                  <span className="font-mono tabular-nums text-[#8C2332]">−{formatMoney(viewTarget.discountCents, sym)}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span className="text-[#6F675E]">{settings?.defaultTaxLabel || 'Tax'} ({viewTarget.taxRatePercent}%)</span>
+                <span className="font-mono tabular-nums">{formatMoney(viewTarget.taxCents, sym)}</span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-[#1F1D1B] font-semibold">
+                <span>Total</span>
+                <span className="font-mono tabular-nums">{formatMoney(viewTarget.totalCents, sym)}</span>
+              </div>
+              <div className="flex justify-between text-[#215A3E]">
+                <span>Amount Paid</span>
+                <span className="font-mono tabular-nums">{formatMoney(viewTarget.paidCents, sym)}</span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-[#E7DFD0] text-base font-semibold text-[#6D1D2C]">
+                <span>Balance Due</span>
+                <span className="font-mono tabular-nums">{formatMoney(viewTarget.balanceDueCents, sym)}</span>
+              </div>
+            </div>
+          </div>
+
+          {(viewTarget.notes || viewTarget.terms) && (
+            <div className="mt-10 pt-6 border-t border-[#E7DFD0] text-xs text-[#564F47] space-y-2">
+              {viewTarget.terms && <p><span className="font-medium text-[#1F1D1B]">Terms:</span> {viewTarget.terms}</p>}
+              {viewTarget.notes && <p><span className="font-medium text-[#1F1D1B]">Notes:</span> {viewTarget.notes}</p>}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-medium text-[#1F1D1B] tracking-tight">Invoices</h1>
+          <p className="mt-1 text-sm text-[#564F47]">Issue itemized invoices, record payments, and print client-ready layouts.</p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => triggerDownload('/api/export/invoices?format=csv', 'ledgerflow-invoices.csv')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-[#D8CCB7] hover:bg-[#F2ECE1] rounded-md cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Create Invoice
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="px-4 py-3 text-sm text-[#8C2332] bg-[#FAF2F4] border border-[#E4BCC6] rounded-md">{error}</div>
+      )}
+
+      <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#F2ECE1] rounded-md">
+        {['all', 'draft', 'sent', 'overdue', 'paid', 'cancelled'].map((st) => (
+          <button
+            key={st}
+            type="button"
+            onClick={() => setStatusFilter(st)}
+            className={`px-3 py-1.5 text-xs font-medium rounded cursor-pointer ${
+              statusFilter === st ? 'bg-white text-[#1F1D1B]' : 'text-[#564F47]'
+            }`}
+          >
+            {statusLabel(st)}
+          </button>
+        ))}
+      </div>
+
+      <div className="bg-white border border-[#E7DFD0] rounded-lg overflow-hidden">
