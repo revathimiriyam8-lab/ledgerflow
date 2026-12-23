@@ -466,3 +466,81 @@ export function TransactionsView() {
                           </td>
                         </tr>
                       );
+                    })}
+                    <tr className="bg-[#FDFBF8] font-medium">
+                      <td colSpan={2} className="py-2 px-6 text-[#564F47]">Entry Totals</td>
+                      <td className="py-2 px-4 text-right font-mono tabular-nums text-[#1F1D1B]">{formatMoney(drTotal, sym)}</td>
+                      <td className="py-2 px-6 text-right font-mono tabular-nums text-[#1F1D1B]">{formatMoney(crTotal, sym)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Transaction Modal */}
+      {txModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="w-full max-w-xl bg-white border border-[#E7DFD0] rounded-lg p-6 my-8">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-display text-xl font-medium text-[#1F1D1B]">
+                {editingTx ? 'Edit Transaction' : 'Record Transaction'}
+              </h2>
+              <button type="button" onClick={() => setTxModal(false)} className="text-[#6F675E] hover:text-[#1F1D1B] cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={saveTx} className="space-y-4">
+              <div className="flex items-center gap-1 p-1 bg-[#F2ECE1] rounded-md">
+                {(['expense', 'income'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setTxType(t);
+                      const fallback = accounts.find((a) => a.category === (t === 'income' ? 'Revenue' : 'Expenses'));
+                      if (fallback) {
+                        setTxAccountId(fallback.id);
+                        setTxCategory(fallback.name);
+                      }
+                    }}
+                    className={`flex-1 py-2 text-xs font-medium rounded cursor-pointer ${
+                      txType === t ? 'bg-white text-[#1F1D1B]' : 'text-[#564F47]'
+                    }`}
+                  >
+                    {t === 'income' ? 'Income' : 'Expense'}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Date</label>
+                  <input type="date" required value={txDate} onChange={(e) => setTxDate(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Amount ({sym})</label>
+                  <input type="text" required value={txAmount} onChange={(e) => setTxAmount(e.target.value)} placeholder="450.00" className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md bg-[#FDFBF8]" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">
+                    {txType === 'income' ? 'Revenue Account' : 'Expense Account'}
+                  </label>
+                  <select
+                    required
+                    value={txAccountId}
+                    onChange={(e) => {
+                      setTxAccountId(e.target.value);
+                      const a = acctMap.get(e.target.value);
+                      if (a) setTxCategory(a.name);
+                    }}
+                    className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md bg-[#FDFBF8]"
+                  >
+                    {categoryAccounts.map((a) => (
+                      <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
