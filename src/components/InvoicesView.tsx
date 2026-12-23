@@ -159,3 +159,84 @@ export function InvoicesView() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save invoice.');
     } finally {
+      setSaving(false);
+    }
+  };
+
+  const openPay = (inv: Invoice) => {
+    setPayTarget(inv);
+    setPayDate('2026-12-20');
+    setPayAmount(centsToInput(inv.balanceDueCents));
+    setPayAccountId(cashAccounts[1]?.id || cashAccounts[0]?.id || '');
+    setPayMethod('ACH');
+    setPayRef('');
+    setError('');
+  };
+
+  const recordPayment = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!payTarget) return;
+    setSaving(true);
+    setError('');
+    try {
+      await apiRequest(`/api/invoices/${payTarget.id}/payments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          date: payDate,
+          amount: payAmount,
+          paymentAccountId: payAccountId,
+          method: payMethod,
+          reference: payRef,
+        }),
+      });
+      setPayTarget(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to record payment.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteInvoice = async (id: string) => {
+    try {
+      await apiRequest(`/api/invoices/${id}`, { method: 'DELETE' });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete invoice.');
+    }
+  };
+
+  const downloadInvoiceJson = (inv: Invoice) => {
+    const cust = custMap.get(inv.customerId);
+    const blob = new Blob([JSON.stringify({ invoice: inv, customer: cust, business: settings }, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    triggerDownload(url, `${inv.invoiceNumber}.json`);
+    URL.revokeObjectURL(url);
+  };
+
+  const filtered = invoices.filter((i) => statusFilter === 'all' || i.status === statusFilter);
+
+  if (viewTarget) {
+    const cust = custMap.get(viewTarget.customerId);
+    return (
+      <div className="space-y-6">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setViewTarget(null)}
+            className="px-4 py-2 text-sm font-medium border border-[#D8CCB7] bg-white rounded-md hover:bg-[#F2ECE1] cursor-pointer"
+          >
+            Back to Invoices
+          </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => downloadInvoiceJson(viewTarget)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[#D8CCB7] bg-white rounded-md hover:bg-[#F2ECE1] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export JSON
+            </button>
