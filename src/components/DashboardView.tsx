@@ -142,3 +142,74 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
             {formatMoney(summary.cashBalanceCents, sym)}
           </p>
           <p className="mt-1.5 text-xs text-[#6F675E]">
+            Operating net: {formatMoney(summary.cashFlowOverview.netOperatingCents, sym)}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('invoices')}
+          className="text-left bg-white border border-[#E7DFD0] hover:border-[#C4A259] rounded-lg p-6 transition-colors cursor-pointer"
+        >
+          <p className="text-xs font-medium text-[#6F675E]">Outstanding Invoices</p>
+          <p className="mt-2 font-mono text-2xl font-semibold text-[#6D1D2C] tabular-nums">
+            {formatMoney(summary.outstandingInvoicesCents, sym)}
+          </p>
+          <p className="mt-1.5 text-xs text-[#6F675E]">
+            {summary.outstandingInvoiceCount} open
+            {summary.overdueInvoiceCount > 0 ? ` · ${summary.overdueInvoiceCount} overdue` : ''}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('bills')}
+          className="text-left bg-white border border-[#E7DFD0] hover:border-[#C4A259] rounded-lg p-6 transition-colors cursor-pointer"
+        >
+          <p className="text-xs font-medium text-[#6F675E]">Pending Bills</p>
+          <p className="mt-2 font-mono text-2xl font-semibold text-[#937233] tabular-nums">
+            {formatMoney(summary.pendingBillsCents, sym)}
+          </p>
+          <p className="mt-1.5 text-xs text-[#6F675E]">
+            {summary.pendingBillCount} unpaid
+            {summary.overdueBillCount > 0 ? ` · ${summary.overdueBillCount} overdue` : ''}
+          </p>
+        </button>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 bg-white border border-[#E7DFD0] rounded-lg p-6">
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <h2 className="font-display text-lg font-medium text-[#1F1D1B]">Monthly Revenue vs Expenses</h2>
+              <p className="text-xs text-[#6F675E]">Derived from posted journal entries</p>
+            </div>
+            <div className="flex items-center gap-4 text-xs text-[#564F47]">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#6D1D2C] inline-block" />
+                Revenue
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#B08D46] inline-block" />
+                Expenses
+              </span>
+            </div>
+          </div>
+          {chartData.length === 0 ? (
+            <div className="h-64 flex items-center justify-center text-sm text-[#6F675E]">
+              Record transactions or issue invoices to see monthly revenue and expense trends.
+            </div>
+          ) : (
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 8, right: 8, left: 4, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E7DFD0" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fill: '#564F47', fontSize: 12 }} axisLine={{ stroke: '#E7DFD0' }} tickLine={false} />
+                  <YAxis tick={{ fill: '#564F47', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${sym}${Math.round(v / 1000)}k`} />
+                  <Tooltip
+                    formatter={(value: unknown) => `${sym}${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                    contentStyle={{ background: '#FAF7F2', border: '1px solid #D8CCB7', borderRadius: '6px', fontSize: '12px' }}
+                  />
+                  <Bar dataKey="Revenue" fill="#6D1D2C" radius={[3, 3, 0, 0]} maxBarSize={32} />
+                  <Bar dataKey="Expenses" fill="#B08D46" radius={[3, 3, 0, 0]} maxBarSize={32} />
