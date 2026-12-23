@@ -142,3 +142,75 @@ export function CustomersView() {
                     <div>
                       <p className="font-medium text-[#1F1D1B] mb-1">Billing Address</p>
                       <p className="whitespace-pre-line">{selected.billingAddress || '—'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-[#E7DFD0] rounded-lg overflow-hidden">
+                  <div className="px-6 py-3.5 border-b border-[#E7DFD0] bg-[#FAF7F2]">
+                    <h3 className="font-display text-base font-medium text-[#1F1D1B]">Invoice History</h3>
+                  </div>
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E7DFD0] text-left text-[#6F675E]">
+                        <th className="py-2.5 px-6 font-medium">Invoice #</th>
+                        <th className="py-2.5 px-4 font-medium">Date</th>
+                        <th className="py-2.5 px-4 font-medium">Status</th>
+                        <th className="py-2.5 px-4 font-medium text-right">Total</th>
+                        <th className="py-2.5 px-6 font-medium text-right">Balance</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F2ECE1]">
+                      {selected.invoices.length === 0 ? (
+                        <tr><td colSpan={5} className="py-6 text-center text-[#6F675E]">No invoices yet.</td></tr>
+                      ) : (
+                        selected.invoices.map((inv) => (
+                          <tr key={inv.id}>
+                            <td className="py-2.5 px-6 font-mono text-[#6D1D2C]">{inv.invoiceNumber}</td>
+                            <td className="py-2.5 px-4 font-mono text-[#564F47]">{formatDate(inv.issueDate, dateFmt)}</td>
+                            <td className={`py-2.5 px-4 font-medium ${statusColorClass(inv.status)}`}>{statusLabel(inv.status)}</td>
+                            <td className="py-2.5 px-4 text-right font-mono tabular-nums">{formatMoney(inv.totalCents, sym)}</td>
+                            <td className="py-2.5 px-6 text-right font-mono tabular-nums">{formatMoney(inv.balanceDueCents, sym)}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <div className="bg-white border border-[#E7DFD0] rounded-lg p-8 text-sm text-[#6F675E]">
+                Select a customer to view profile details and invoice history.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md bg-white border border-[#E7DFD0] rounded-lg p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-xl font-medium">Add Customer</h2>
+              <button type="button" onClick={() => setModalOpen(false)} className="cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <form onSubmit={saveCustomer} className="space-y-3">
+              <div><label className="block text-xs font-medium mb-1">Company</label><input required value={company} onChange={(e) => setCompany(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              <div><label className="block text-xs font-medium mb-1">Primary Contact</label><input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-medium mb-1">Email</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+                <div><label className="block text-xs font-medium mb-1">Phone</label><input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              </div>
+              <div><label className="block text-xs font-medium mb-1">Billing Address</label><textarea rows={2} value={billingAddress} onChange={(e) => setBillingAddress(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              <div><label className="block text-xs font-medium mb-1">Notes</label><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 text-sm border border-[#D8CCB7] rounded-md cursor-pointer">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] rounded-md cursor-pointer">Save Customer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
