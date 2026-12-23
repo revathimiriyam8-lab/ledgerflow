@@ -79,3 +79,83 @@ export function LandingPage({ onOpenAuth }: LandingPageProps) {
                   type="button"
                   onClick={() => onOpenAuth('login')}
                   className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-[#1F1D1B] border border-[#D8CCB7] bg-white hover:bg-[#F2ECE1] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Sign In to Demo
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="relative h-full min-h-[320px] overflow-hidden rounded-lg border border-[#E7DFD0] bg-[#292521]">
+                <img
+                  src={HERO_IMG}
+                  alt="Sunlit small business accounting desk with burgundy ledger book and brass fountain pen"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Full-width quantitative summary strip below hero */}
+          <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 border-t border-b border-[#E7DFD0] py-7 gap-8">
+            <div>
+              <p className="font-mono text-2xl font-medium text-[#1F1D1B] tabular-nums">9</p>
+              <p className="mt-1 text-sm text-[#564F47]">Integrated financial modules</p>
+            </div>
+            <div>
+              <p className="font-mono text-2xl font-medium text-[#1F1D1B] tabular-nums">100%</p>
+              <p className="mt-1 text-sm text-[#564F47]">Balanced debit-equals-credit journals</p>
+            </div>
+            <div>
+              <p className="font-mono text-2xl font-medium text-[#1F1D1B] tabular-nums">8</p>
+              <p className="mt-1 text-sm text-[#564F47]">Calculated statements & aging reports</p>
+            </div>
+            <div>
+              <p className="font-mono text-2xl font-medium text-[#1F1D1B] tabular-nums">0.00</p>
+              <p className="mt-1 text-sm text-[#564F47]">Floating-point drift with integer cents math</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Capabilities Bento Grid */}
+        <section id="features" className="mx-auto max-w-6xl px-6 py-16">
+          <div className="max-w-2xl mb-12">
+            <p className="text-xs font-medium tracking-[0.14em] uppercase text-[#937233] mb-3">
+              Platform Capabilities
+            </p>
+            <h2 className="font-display text-3xl font-medium text-[#1F1D1B] tracking-tight" style={{ textWrap: 'balance' }}>
+              Everything required to track daily operations and close the month.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <article className="md:col-span-2 bg-white border border-[#E7DFD0] rounded-lg overflow-hidden grid grid-cols-1 sm:grid-cols-2">
+              <div className="p-8 flex flex-col justify-between">
+                <div>
+                  <div className="text-[#6D1D2C] mb-4">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display text-xl font-medium text-[#1F1D1B] mb-2">
+                    01. Invoicing & Payments
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#564F47]">
+                    Compose itemized invoices with percentage or fixed discounts, tax calculation, partial payment tracking, overdue status detection, and print-ready client layouts.
+                  </p>
+                </div>
+                <p className="mt-6 text-xs text-[#6F675E]">
+                  Draft · Sent · Paid · Overdue · Cancelled
+                </p>
+              </div>
+              <div className="min-h-[240px] bg-[#292521]">
+                <img
+                  src={INVOICE_IMG}
+                  alt="Warm ivory stationery, brass clip, and burgundy folio on walnut desk"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </article>
+
+            <article className="bg-white border border-[#E7DFD0] rounded-lg p-8 flex flex-col justify-between">
+              <div>
