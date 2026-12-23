@@ -326,3 +326,84 @@ export function BillsVendorsView() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium mb-1">Tax Rate (%)</label>
+                  <input value={taxRatePercent} onChange={(e) => setTaxRatePercent(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Notes</label>
+                  <input value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setBillModal(false)} className="px-4 py-2 text-sm border border-[#D8CCB7] rounded-md cursor-pointer">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] rounded-md cursor-pointer">
+                  {saving ? 'Saving...' : 'Post Bill'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Pay Bill Modal */}
+      {payTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md bg-white border border-[#E7DFD0] rounded-lg p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-xl font-medium">Pay Bill</h2>
+              <button type="button" onClick={() => setPayTarget(null)} className="cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <p className="text-xs text-[#564F47] mb-4">{payTarget.billNumber} · Balance {formatMoney(payTarget.balanceDueCents, sym)}</p>
+            <form onSubmit={payBill} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div><label className="block text-xs font-medium mb-1">Date</label><input type="date" required value={payDate} onChange={(e) => setPayDate(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+                <div><label className="block text-xs font-medium mb-1">Amount ({sym})</label><input required value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md" /></div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Paid From</label>
+                <select value={payAccountId} onChange={(e) => setPayAccountId(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md">
+                  {payAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
+                </select>
+              </div>
+              <div><label className="block text-xs font-medium mb-1">Reference</label><input value={payRef} onChange={(e) => setPayRef(e.target.value)} className="w-full px-3 py-2 text-sm font-mono border border-[#D8CCB7] rounded-md" /></div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setPayTarget(null)} className="px-4 py-2 text-sm border border-[#D8CCB7] rounded-md cursor-pointer">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] rounded-md cursor-pointer">Record Payment</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Vendor Modal */}
+      {vendorModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md bg-white border border-[#E7DFD0] rounded-lg p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-xl font-medium">Add Vendor</h2>
+              <button type="button" onClick={() => setVendorModal(false)} className="cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <form onSubmit={saveVendor} className="space-y-3">
+              <div><label className="block text-xs font-medium mb-1">Company</label><input required value={vCompany} onChange={(e) => setVCompany(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-medium mb-1">Contact Name</label><input value={vName} onChange={(e) => setVName(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+                <div><label className="block text-xs font-medium mb-1">Payment Terms</label><input value={vTerms} onChange={(e) => setVTerms(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-medium mb-1">Email</label><input type="email" value={vEmail} onChange={(e) => setVEmail(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+                <div><label className="block text-xs font-medium mb-1">Phone</label><input value={vPhone} onChange={(e) => setVPhone(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              </div>
+              <div><label className="block text-xs font-medium mb-1">Address</label><textarea rows={2} value={vAddress} onChange={(e) => setVAddress(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D8CCB7] rounded-md" /></div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setVendorModal(false)} className="px-4 py-2 text-sm border border-[#D8CCB7] rounded-md cursor-pointer">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] rounded-md cursor-pointer">Save Vendor</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
