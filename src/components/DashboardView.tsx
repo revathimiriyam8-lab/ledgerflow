@@ -285,3 +285,74 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
                   </span>
                   <span className={`font-sans font-medium ${b.alertState === 'exceeded' ? 'text-[#8C2332]' : 'text-[#8A5311]'}`}>
                     {b.alertState === 'exceeded' ? 'Over budget' : 'Approaching limit'} ({b.utilizationPercent}%)
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Recent Transactions */}
+      <section className="bg-white border border-[#E7DFD0] rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E7DFD0] flex items-center justify-between">
+          <h2 className="font-display text-lg font-medium text-[#1F1D1B]">Recent Transactions</h2>
+          <button
+            type="button"
+            onClick={() => onNavigate('transactions')}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6D1D2C] hover:underline cursor-pointer"
+          >
+            View all
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-[#FAF7F2] border-b border-[#E7DFD0] text-left text-xs text-[#6F675E]">
+                <th className="py-3 px-6 font-medium">Date</th>
+                <th className="py-3 px-4 font-medium">Description</th>
+                <th className="py-3 px-4 font-medium">Category</th>
+                <th className="py-3 px-4 font-medium">Method</th>
+                <th className="py-3 px-4 font-medium">Status</th>
+                <th className="py-3 px-6 font-medium text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F2ECE1]">
+              {summary.recentTransactions.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 px-6 text-center text-[#6F675E]">
+                    No transactions recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                summary.recentTransactions.map((tx) => (
+                  <tr key={tx.id} className="hover:bg-[#FDFBF8]">
+                    <td className="py-3 px-6 font-mono text-xs text-[#564F47] whitespace-nowrap">
+                      {formatDate(tx.date, dateFmt)}
+                    </td>
+                    <td className="py-3 px-4 font-medium text-[#1F1D1B]">{tx.partyName}</td>
+                    <td className="py-3 px-4 text-[#564F47]">{tx.category}</td>
+                    <td className="py-3 px-4 text-[#564F47] text-xs">{tx.paymentMethod}</td>
+                    <td className={`py-3 px-4 text-xs font-medium ${statusColorClass(tx.status)}`}>
+                      {statusLabel(tx.status)}
+                    </td>
+                    <td
+                      className={`py-3 px-6 text-right font-mono text-xs font-medium tabular-nums whitespace-nowrap ${
+                        tx.type === 'income' ? 'text-[#215A3E]' : 'text-[#1F1D1B]'
+                      }`}
+                    >
+                      {tx.type === 'income' ? '+' : '−'}
+                      {formatMoney(tx.amountCents, sym)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
