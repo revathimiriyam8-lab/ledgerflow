@@ -401,3 +401,83 @@ export function InvoicesView() {
       </div>
 
       <div className="bg-white border border-[#E7DFD0] rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-[#FAF7F2] border-b border-[#E7DFD0] text-left text-xs text-[#6F675E]">
+                <th className="py-3 px-6 font-medium">Invoice #</th>
+                <th className="py-3 px-4 font-medium">Customer</th>
+                <th className="py-3 px-4 font-medium">Issue / Due</th>
+                <th className="py-3 px-4 font-medium">Status</th>
+                <th className="py-3 px-4 font-medium text-right">Total</th>
+                <th className="py-3 px-4 font-medium text-right">Balance Due</th>
+                <th className="py-3 px-6 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F2ECE1]">
+              {loading ? (
+                <tr><td colSpan={7} className="py-10 text-center text-[#6F675E]">Loading invoices...</td></tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={7} className="py-10 text-center text-[#6F675E]">No invoices found.</td></tr>
+              ) : (
+                filtered.map((inv) => {
+                  const cust = custMap.get(inv.customerId);
+                  return (
+                    <tr key={inv.id} className="hover:bg-[#FDFBF8]">
+                      <td className="py-3.5 px-6 font-mono text-xs font-medium text-[#6D1D2C] whitespace-nowrap">
+                        {inv.invoiceNumber}
+                      </td>
+                      <td className="py-3.5 px-4 font-medium text-[#1F1D1B]">{cust?.company || cust?.name || 'Customer'}</td>
+                      <td className="py-3.5 px-4 font-mono text-xs text-[#564F47] whitespace-nowrap">
+                        {formatDate(inv.issueDate, dateFmt)} · {formatDate(inv.dueDate, dateFmt)}
+                      </td>
+                      <td className={`py-3.5 px-4 text-xs font-medium ${statusColorClass(inv.status)}`}>
+                        {statusLabel(inv.status)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono text-xs tabular-nums">{formatMoney(inv.totalCents, sym)}</td>
+                      <td className="py-3.5 px-4 text-right font-mono text-xs font-medium tabular-nums">
+                        {formatMoney(inv.balanceDueCents, sym)}
+                      </td>
+                      <td className="py-3.5 px-6 text-right whitespace-nowrap space-x-1">
+                        <button type="button" onClick={() => setViewTarget(inv)} className="px-2 py-1 text-xs text-[#564F47] hover:text-[#6D1D2C] cursor-pointer" title="Print preview">
+                          <Eye className="w-3.5 h-3.5 inline" />
+                        </button>
+                        {inv.balanceDueCents > 0 && inv.status !== 'cancelled' && (
+                          <button type="button" onClick={() => openPay(inv)} className="px-2 py-1 text-xs text-[#215A3E] hover:underline cursor-pointer" title="Record payment">
+                            <CreditCard className="w-3.5 h-3.5 inline mr-1" />
+                            Pay
+                          </button>
+                        )}
+                        <button type="button" onClick={() => openEdit(inv)} className="px-2 py-1 text-xs text-[#564F47] hover:text-[#6D1D2C] cursor-pointer">
+                          Edit
+                        </button>
+                        <button type="button" onClick={() => deleteInvoice(inv.id)} className="px-2 py-1 text-xs text-[#564F47] hover:text-[#8C2332] cursor-pointer" title="Delete invoice">
+                          <Trash2 className="w-3.5 h-3.5 inline" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Create/Edit Invoice Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="w-full max-w-2xl bg-white border border-[#E7DFD0] rounded-lg p-6 my-8">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-display text-xl font-medium text-[#1F1D1B]">
+                {editing ? `Edit ${editing.invoiceNumber}` : 'Create Invoice'}
+              </h2>
+              <button type="button" onClick={() => setModalOpen(false)} className="text-[#6F675E] hover:text-[#1F1D1B] cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={saveInvoice} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-[#3B3630] mb-1">Customer</label>
