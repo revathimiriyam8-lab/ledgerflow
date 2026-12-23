@@ -158,3 +158,83 @@ export function ReportsView() {
 
         {loading || !reports ? (
           <p className="py-12 text-center text-sm text-[#6F675E]">Calculating statement...</p>
+        ) : (
+          <>
+            {tab === 'pnl' && (
+              <div className="space-y-8 max-w-3xl">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#1F1D1B] pb-2 border-b border-[#1F1D1B]">Revenue</h3>
+                  <div className="divide-y divide-[#F2ECE1]">
+                    {reports.profitAndLoss.revenueLines.map((l) => (
+                      <div key={l.accountId} className="py-2.5 flex justify-between text-sm">
+                        <span><span className="font-mono text-xs text-[#6F675E] mr-2">{l.code}</span>{l.name}</span>
+                        <span className="font-mono tabular-nums">{formatMoney(l.amountCents, sym)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="py-2.5 mt-1 border-t border-[#D8CCB7] flex justify-between text-sm font-semibold">
+                    <span>Total Revenue</span>
+                    <span className="font-mono tabular-nums">{formatMoney(reports.profitAndLoss.totalRevenueCents, sym)}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-[#1F1D1B] pb-2 border-b border-[#1F1D1B]">Expenses</h3>
+                  <div className="divide-y divide-[#F2ECE1]">
+                    {reports.profitAndLoss.expenseLines.map((l) => (
+                      <div key={l.accountId} className="py-2.5 flex justify-between text-sm">
+                        <span><span className="font-mono text-xs text-[#6F675E] mr-2">{l.code}</span>{l.name}</span>
+                        <span className="font-mono tabular-nums">{formatMoney(l.amountCents, sym)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="py-2.5 mt-1 border-t border-[#D8CCB7] flex justify-between text-sm font-semibold">
+                    <span>Total Expenses</span>
+                    <span className="font-mono tabular-nums">{formatMoney(reports.profitAndLoss.totalExpensesCents, sym)}</span>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t-2 border-[#6D1D2C] flex justify-between items-baseline">
+                  <div>
+                    <p className="font-display text-xl font-medium text-[#1F1D1B]">Net Profit (Loss)</p>
+                    <p className="text-xs text-[#6F675E]">Margin: {reports.profitAndLoss.profitMarginPercent}%</p>
+                  </div>
+                  <p className={`font-mono text-2xl font-semibold tabular-nums ${reports.profitAndLoss.netProfitCents >= 0 ? 'text-[#215A3E]' : 'text-[#8C2332]'}`}>
+                    {formatMoney(reports.profitAndLoss.netProfitCents, sym)}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {tab === 'balance-sheet' && (
+              <div className="space-y-8 max-w-3xl">
+                <div>
+                  <h3 className="text-sm font-semibold pb-2 border-b border-[#1F1D1B]">Assets</h3>
+                  <div className="divide-y divide-[#F2ECE1]">
+                    {reports.balanceSheet.assets.map((l) => (
+                      <div key={l.accountId} className="py-2.5 flex justify-between text-sm">
+                        <span><span className="font-mono text-xs text-[#6F675E] mr-2">{l.code}</span>{l.name}</span>
+                        <span className="font-mono tabular-nums">{formatMoney(l.amountCents, sym)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="py-2.5 border-t border-[#D8CCB7] flex justify-between font-semibold text-sm">
+                    <span>Total Assets</span>
+                    <span className="font-mono tabular-nums">{formatMoney(reports.balanceSheet.totalAssetsCents, sym)}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold pb-2 border-b border-[#1F1D1B]">Liabilities</h3>
+                  <div className="divide-y divide-[#F2ECE1]">
+                    {reports.balanceSheet.liabilities.map((l) => (
+                      <div key={l.accountId} className="py-2.5 flex justify-between text-sm">
+                        <span><span className="font-mono text-xs text-[#6F675E] mr-2">{l.code}</span>{l.name}</span>
+                        <span className="font-mono tabular-nums">{formatMoney(l.amountCents, sym)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="py-2.5 border-t border-[#D8CCB7] flex justify-between font-semibold text-sm">
+                    <span>Total Liabilities</span>
+                    <span className="font-mono tabular-nums">{formatMoney(reports.balanceSheet.totalLiabilitiesCents, sym)}</span>
+                  </div>
