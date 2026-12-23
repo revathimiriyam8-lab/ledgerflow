@@ -84,3 +84,45 @@ test('double-entry validator accepts balanced entries and rejects unbalanced ent
         { accountId: cash.id, description: 'Deposit', debitCents: 150000, creditCents: 0 },
         { accountId: rev.id, description: 'Service revenue', debitCents: 0, creditCents: 149900 },
       ],
+      accounts
+    );
+    assert.equal(bad.valid, false);
+    if (!bad.valid) {
+      assert.match(bad.error, /Unbalanced journal entry/);
+    }
+  });
+});
+
+test('seeded JSON persistence produces strictly balanced trial balance and balance sheet', () => {
+  withTempDataDir(() => {
+    seedWorkspaceData(DEMO_WORKSPACE_ID, 'Alder & Pine Studio');
+    const accounts = store.getAccounts().filter((a) => a.workspaceId === DEMO_WORKSPACE_ID);
+    const entries = store.getJournalEntries().filter((e) => e.workspaceId === DEMO_WORKSPACE_ID);
+
+    assert.ok(accounts.length >= 18);
+    assert.ok(entries.length >= 25);
+
+    const tb = buildTrialBalance({ accounts, entries });
+    assert.equal(tb.isBalanced, true);
+    assert.equal(tb.totalDebitCents, tb.totalCreditCents);
+
+    const bs = buildBalanceSheet({ accounts, entries });
+    assert.equal(bs.isBalanced, true);
+    assert.equal(bs.totalAssetsCents, bs.totalLiabilitiesAndEquityCents);
+
+    const pnl = buildProfitAndLoss({ accounts, entries });
+    assert.ok(pnl.totalRevenueCents > 0);
+    assert.ok(pnl.totalExpensesCents > 0);
+    assert.equal(pnl.netProfitCents, pnl.totalRevenueCents - pnl.totalExpensesCents);
+
+    const balances = computeAccountsWithBalances(accounts, entries);
+    const checking = balances.find((a) => a.code === '1010')!;
+    assert.ok(checking.balanceCents > 0);
+  });
+});
+
+test('CSV export neutralizes spreadsheet formulas', () => {
+  assert.equal(escapeCsvCell('=SUM(A1:A2)'), "'=SUM(A1:A2)");
+  assert.equal(escapeCsvCell('+123'), "'+123");
+  assert.equal(escapeCsvCell('Hello, "World"'), '"Hello, ""World"""');
+});
