@@ -700,3 +700,80 @@ export function TransactionsView() {
                         </td>
                         <td className="p-2">
                           <input
+                            type="text"
+                            value={line.debit}
+                            onChange={(e) => {
+                              const next = [...jeLines];
+                              next[idx] = { ...next[idx], debit: e.target.value, credit: e.target.value ? '' : next[idx].credit };
+                              setJeLines(next);
+                            }}
+                            placeholder="0.00"
+                            className="w-full px-2 py-1.5 text-right font-mono border border-[#D8CCB7] rounded bg-[#FDFBF8]"
+                          />
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            value={line.credit}
+                            onChange={(e) => {
+                              const next = [...jeLines];
+                              next[idx] = { ...next[idx], credit: e.target.value, debit: e.target.value ? '' : next[idx].debit };
+                              setJeLines(next);
+                            }}
+                            placeholder="0.00"
+                            className="w-full px-2 py-1.5 text-right font-mono border border-[#D8CCB7] rounded bg-[#FDFBF8]"
+                          />
+                        </td>
+                        <td className="p-2 text-center">
+                          {jeLines.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() => setJeLines(jeLines.filter((_, i) => i !== idx))}
+                              className="text-[#8F887F] hover:text-[#8C2332] cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setJeLines([...jeLines, { accountId: accounts[0]?.id || '', description: '', debit: '', credit: '' }])}
+                  className="text-xs font-medium text-[#6D1D2C] hover:underline self-start cursor-pointer"
+                >
+                  + Add journal line
+                </button>
+                <div className="text-xs font-mono tabular-nums flex items-center gap-4">
+                  <span>Debits: {formatMoney(jeDebitTotal, sym)}</span>
+                  <span>Credits: {formatMoney(jeCreditTotal, sym)}</span>
+                  <span className={`font-sans font-medium ${jeBalanced ? 'text-[#215A3E]' : 'text-[#8C2332]'}`}>
+                    {jeBalanced ? 'Balanced' : `Diff ${formatMoney(Math.abs(jeDebitTotal - jeCreditTotal), sym)}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-3">
+                <button type="button" onClick={() => setJeModal(false)} className="px-4 py-2 text-sm font-medium border border-[#D8CCB7] rounded-md hover:bg-[#F2ECE1] cursor-pointer">
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || !jeBalanced}
+                  className="px-5 py-2 text-sm font-medium text-[#FAF7F2] bg-[#6D1D2C] hover:bg-[#561622] rounded-md disabled:opacity-50 cursor-pointer"
+                >
+                  {saving ? 'Posting...' : 'Post Journal Entry'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
