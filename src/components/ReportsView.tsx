@@ -318,3 +318,83 @@ export function ReportsView() {
                       {reports.trialBalance.rows.map((r) => (
                         <tr key={r.accountId}>
                           <td className="py-2.5 pr-4 font-mono text-xs text-[#6F675E]">{r.code}</td>
+                          <td className="py-2.5 pr-4 font-medium">{r.name}</td>
+                          <td className="py-2.5 pr-4 text-xs text-[#564F47]">{r.category}</td>
+                          <td className="py-2.5 pr-4 text-right font-mono text-xs tabular-nums">{r.debitBalanceCents > 0 ? formatMoney(r.debitBalanceCents, sym) : '—'}</td>
+                          <td className="py-2.5 text-right font-mono text-xs tabular-nums">{r.creditBalanceCents > 0 ? formatMoney(r.creditBalanceCents, sym) : '—'}</td>
+                        </tr>
+                      ))}
+                      <tr className="border-t-2 border-[#6D1D2C] font-semibold">
+                        <td colSpan={3} className="py-3">Totals</td>
+                        <td className="py-3 pr-4 text-right font-mono tabular-nums">{formatMoney(reports.trialBalance.totalDebitCents, sym)}</td>
+                        <td className="py-3 text-right font-mono tabular-nums">{formatMoney(reports.trialBalance.totalCreditCents, sym)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className={`text-xs font-medium ${reports.trialBalance.isBalanced ? 'text-[#215A3E]' : 'text-[#8C2332]'}`}>
+                  {reports.trialBalance.isBalanced ? 'Trial balance is strictly in balance.' : 'Trial balance is out of balance.'}
+                </p>
+              </div>
+            )}
+
+            {tab === 'general-ledger' && (
+              <div className="space-y-8">
+                {reports.generalLedger.ledgers.map((acct) => (
+                  <div key={acct.accountId} className="print-break-inside-avoid">
+                    <div className="flex justify-between items-baseline pb-2 border-b border-[#1F1D1B] mb-2">
+                      <h3 className="text-sm font-semibold">{acct.code} — {acct.name} <span className="font-normal text-xs text-[#6F675E]">({acct.category})</span></h3>
+                      <span className="font-mono text-xs tabular-nums text-[#564F47]">Closing: {formatMoney(acct.closingBalanceCents, sym)}</span>
+                    </div>
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-left text-[#6F675E] border-b border-[#E7DFD0]">
+                          <th className="py-1.5 pr-3">Date</th>
+                          <th className="py-1.5 pr-3">Entry</th>
+                          <th className="py-1.5 pr-3">Description</th>
+                          <th className="py-1.5 pr-3 text-right">Debit</th>
+                          <th className="py-1.5 pr-3 text-right">Credit</th>
+                          <th className="py-1.5 text-right">Running Bal</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F2ECE1]">
+                        {acct.movements.map((m, i) => (
+                          <tr key={i}>
+                            <td className="py-2 pr-3 font-mono whitespace-nowrap">{formatDate(m.date, dateFmt)}</td>
+                            <td className="py-2 pr-3 font-mono text-[#6D1D2C] whitespace-nowrap">{m.entryNumber}</td>
+                            <td className="py-2 pr-3">{m.description}</td>
+                            <td className="py-2 pr-3 text-right font-mono tabular-nums">{m.debitCents ? formatMoney(m.debitCents, sym) : '—'}</td>
+                            <td className="py-2 pr-3 text-right font-mono tabular-nums">{m.creditCents ? formatMoney(m.creditCents, sym) : '—'}</td>
+                            <td className="py-2 text-right font-mono font-medium tabular-nums">{formatMoney(m.runningBalanceCents, sym)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {tab === 'ar' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pb-5 border-b border-[#E7DFD0] text-xs">
+                  <div><p className="text-[#6F675E]">Current</p><p className="font-mono text-base font-medium tabular-nums">{formatMoney(reports.accountsReceivable.buckets.current, sym)}</p></div>
+                  <div><p className="text-[#6F675E]">1–30 Days</p><p className="font-mono text-base font-medium tabular-nums">{formatMoney(reports.accountsReceivable.buckets.days1_30, sym)}</p></div>
+                  <div><p className="text-[#6F675E]">31–60 Days</p><p className="font-mono text-base font-medium tabular-nums">{formatMoney(reports.accountsReceivable.buckets.days31_60, sym)}</p></div>
+                  <div><p className="text-[#6F675E]">61–90 Days</p><p className="font-mono text-base font-medium tabular-nums">{formatMoney(reports.accountsReceivable.buckets.days61_90, sym)}</p></div>
+                  <div><p className="text-[#6F675E]">Total AR</p><p className="font-mono text-base font-semibold text-[#6D1D2C] tabular-nums">{formatMoney(reports.accountsReceivable.totalReceivableCents, sym)}</p></div>
+                </div>
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E7DFD0] text-left text-[#6F675E]">
+                      <th className="py-2 pr-4">Invoice</th>
+                      <th className="py-2 pr-4">Customer</th>
+                      <th className="py-2 pr-4">Due Date</th>
+                      <th className="py-2 pr-4 text-right">Days Past Due</th>
+                      <th className="py-2 text-right">Balance Due</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F2ECE1]">
+                    {reports.accountsReceivable.items.map((it) => (
+                      <tr key={it.id}>
+                        <td className="py-2.5 pr-4 font-mono text-[#6D1D2C]">{it.invoiceNumber}</td>
